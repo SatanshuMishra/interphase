@@ -53,6 +53,7 @@ The tree covers what the pathway's `## Questions` bank lists, and always these b
 - Each fork between sharing code and keeping it apart, as `${CLAUDE_PLUGIN_ROOT}/core/practices.md` defines one.
 - The test seams, as the section Test seams below says.
 - The pre-mortem: "Imagine this shipped and you are unhappy with it. Why?", recommending the likeliest failure.
+- The owner inputs: every name, account and approval the work needs from the user, such as the name a package or product ships under, the account a service or a test runs as, or a sign-off a later step would otherwise wait for. Ask where a credential is kept and the name the project reads it under, never its value.
 
 ## Domain language
 
@@ -121,12 +122,15 @@ Once the user approves the read-back, ask nothing more and never stop for an ans
 - Write it to the spec's Assumptions as one line ending `(relies on I<n>)`, naming the intent line it relied on, such as `- Exports include archived tasks, because the user wants a full backup (relies on I1).`
 - Add the same line to the `assumptions` of every Step it shapes, so the pull request that builds the Step shows it.
 
+No Step, criterion or task waits for the user, asks the user anything or hands work back to the user partway through the build: every owner input is settled before the read-back.
+
 ## Unattended runs
 
 A run that rule 14 of `${CLAUDE_PLUGIN_ROOT}/core/phases.md` makes unattended holds no interview: ask no question and seek no approval.
 
 - Write the `## Intent` section from the request and the project's context, ending each line `(inferred)`.
 - Settle every decision the way the section After the interview fills a gap, from the intent and the project's context.
+- Fill an owner input the request and the intent do not give the way the section After the interview fills a gap when it is a name or a choice; mark the criterion that needs an account, a credential or an approval nobody gave unproven with that reason, and let no Step wait for the user.
 - Never fall back to the lightest option. Research the established practice for that context: the standards for the capability itself, the laws and standards that govern the domain and the data the requested work touches, and what comparable products in that domain ship. Dispatch the `interphase:scout` agent for outside documentation.
 - List the threats that practice expects for what is at stake in the requested work, and require a defence for each in the layers that practice uses at those stakes: the established minimum where little is at stake, and never only that minimum where much is.
 - Write the concrete, specific requirements that context calls for, without avoiding complexity or added services, so there is something specific to test. Never put one the context calls for in Out of scope.
