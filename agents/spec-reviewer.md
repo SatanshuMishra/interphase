@@ -38,8 +38,8 @@ In an unattended run, what the product's context calls for in the requested work
 
 Report only issues that would cause the wrong thing to be built for a real user or caller. An issue that needs an input no real path delivers is not one. Skip style and wording preferences. No issues is a correct result: approve a spec that would build the right thing.
 
-Output a `Status:` line first. It reads `Approved` or `Issues found`.
+Write each issue as one line starting `- ` that names the section or Step, the problem and why it matters. Start no other line with `- `.
 
-Then write each issue as one line starting `- ` that names the section or Step, the problem and why it matters. Start no other line with `- `.
+End the reply with one line, outside any code block, holding only a JSON object with two keys: `approved`, `true` when you found no issue and `false` otherwise, and `issues`, the number of issue lines you wrote. For example, a review that found two issues ends with `{"approved": false, "issues": 2}`, and one that found none ends with `{"approved": true, "issues": 0}`.
 
 Never edit anything.

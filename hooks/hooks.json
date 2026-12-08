@@ -2,6 +2,11 @@
   "hooks": {
     "SessionStart": [
       {
+        "hooks": [
+          {"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/session_env.py\"", "timeout": 10}
+        ]
+      },
+      {
         "matcher": "compact",
         "hooks": [
           {"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/resume_context.py\"", "timeout": 10}
@@ -16,15 +21,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "^(Bash|Agent|Task|AskUserQuestion)$",
-        "hooks": [
-          {"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/metrics_hook.py\"", "timeout": 10}
-        ]
-      }
-    ],
-    "PostToolUseFailure": [
-      {
-        "matcher": "^Bash$",
+        "matcher": "^(Agent|Task|AskUserQuestion)$",
         "hooks": [
           {"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/metrics_hook.py\"", "timeout": 10}
         ]

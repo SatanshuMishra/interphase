@@ -116,9 +116,9 @@ The items file has the same shape as the input mitosis reads with --items.
 
 ## What it records
 
-interphase records each run in the metrics store at `~/.plugin-metrics`, outside your repository, or wherever `PLUGIN_METRICS_DIR` names. A run starts at the guard snapshot and ends at the guard verify, and an amendment is a run of its own.
+interphase records each run in the metrics store at `~/.plugin-metrics`, outside your repository, or wherever `PLUGIN_METRICS_DIR` names. A run is filed under the name of the repository's main checkout, also when interphase runs in a worktree. A run starts at the guard snapshot and ends at the guard verify, and an amendment is a run of its own.
 
-A hook records an event at each check, render, read-back answer, spec review and hand-off, and a run summary after each event. The run summary holds the interview's rounds, questions and changed answers, the counts of seams, criteria, tests, unproven criteria, Steps and assumptions with the intent lines they cite, the checks' errors, the review's issues, the time per phase and the owner's waits, and the run's own spend by model in five token kinds, priced at write time. The interview record keeps a `rounds` list for this.
+Each of interphase's scripts records its own event when it runs, with its own exit code, and a hook records each read-back answer and each dispatch of interphase's own agents; a run summary is rebuilt after each event. The run summary holds the interview's rounds, questions and changed answers, the counts of seams, criteria, tests, unproven criteria, Steps and assumptions with the intent lines they cite, the checks' errors, the review's issues, the time per phase and the owner's waits, and the run's own spend by model in five token kinds, priced at write time. The interview record keeps a `rounds` list for this.
 
 Nothing is written into your repository, and no question or answer text is stored. A catalogue in the store describes every field. `PLUGIN_METRICS_PARENT` names the run of whatever started interphase, and the session is recorded either way.
 

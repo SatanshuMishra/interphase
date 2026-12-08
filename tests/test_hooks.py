@@ -6,6 +6,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 COMMAND = 'python3 "${CLAUDE_PLUGIN_ROOT}/scripts/resume_context.py"'
 METRICS_COMMAND = 'python3 "${CLAUDE_PLUGIN_ROOT}/scripts/metrics_hook.py"'
+SESSION_ENV_COMMAND = 'python3 "${CLAUDE_PLUGIN_ROOT}/scripts/session_env.py"'
 
 
 def consumer_names():
@@ -18,11 +19,13 @@ class HooksTest(unittest.TestCase):
         text = (ROOT / "hooks" / "hooks.json").read_text(encoding="utf-8")
         registration = json.loads(text)
         self.assertEqual(list(registration), ["hooks"])
-        self.assertEqual(list(registration["hooks"]), ["SessionStart", "PostToolUse", "PostToolUseFailure"])
+        self.assertEqual(list(registration["hooks"]), ["SessionStart", "PostToolUse"])
         entries = registration["hooks"]["SessionStart"]
         self.assertIsInstance(entries, list)
-        self.assertEqual([entry["matcher"] for entry in entries], ["compact", "clear"])
-        for entry in entries:
+        self.assertEqual([entry.get("matcher") for entry in entries], [None, "compact", "clear"])
+        self.assertEqual(entries[0], {"hooks": [{"type": "command", "command": SESSION_ENV_COMMAND, "timeout": 10}]})
+        self.assertTrue((ROOT / "scripts" / "session_env.py").is_file())
+        for entry in entries[1:]:
             with self.subTest(matcher=entry["matcher"]):
                 self.assertEqual(entry["hooks"], [{"type": "command", "command": COMMAND, "timeout": 10}])
         self.assertTrue((ROOT / "scripts" / "resume_context.py").is_file())
@@ -33,10 +36,9 @@ class HooksTest(unittest.TestCase):
     def test_metrics_hook_registered(self):
         registration = json.loads((ROOT / "hooks" / "hooks.json").read_text(encoding="utf-8"))
         hooks = registration["hooks"]
-        self.assertEqual(sorted(hooks), ["PostToolUse", "PostToolUseFailure", "SessionStart"])
+        self.assertEqual(sorted(hooks), ["PostToolUse", "SessionStart"])
         expected = [{"type": "command", "command": METRICS_COMMAND, "timeout": 10}]
-        self.assertEqual(hooks["PostToolUse"], [{"matcher": "^(Bash|Agent|Task|AskUserQuestion)$", "hooks": expected}])
-        self.assertEqual(hooks["PostToolUseFailure"], [{"matcher": "^Bash$", "hooks": expected}])
+        self.assertEqual(hooks["PostToolUse"], [{"matcher": "^(Agent|Task|AskUserQuestion)$", "hooks": expected}])
         self.assertTrue((ROOT / "scripts" / "metrics_hook.py").is_file())
 
 

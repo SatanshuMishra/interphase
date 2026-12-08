@@ -7,15 +7,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-HOOK = ROOT / "scripts" / "metrics_hook.py"
 SUMMARY = ROOT / "scripts" / "metrics_summary.py"
 CATALOGUE = ROOT / "metrics" / "catalogue.json"
 SKILL = ROOT / "skills" / "metrics" / "SKILL.md"
-INHERITED_OUT = ("CLAUDE_CODE_SESSION_ID", "CLAUDE_PLUGIN_ROOT", "PLUGIN_METRICS_DIR", "PLUGIN_METRICS_PARENT", "AI_AGENT")
+INHERITED_OUT = ("CLAUDE_CODE_SESSION_ID", "CLAUDE_PLUGIN_ROOT", "PLUGIN_METRICS_DIR", "PLUGIN_METRICS_PARENT", "AI_AGENT", "INTERPHASE_PLUGIN_ROOT")
 SQL_BLOCK = re.compile(r"```sql\n(.*?)\n```", re.DOTALL)
 TIMESTAMP_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 QUERY_NAMES = ["runs_overview", "phase_time", "interview", "assumptions_by_intent", "checks_and_review", "spend_by_model", "amendments"]
@@ -28,23 +26,11 @@ EXPECTED_COLUMNS = {
     "spend_by_model": ("model", "usd"),
     "amendments": ("slug", "amendments"),
 }
-FIRST_RUN = (
-    'python3 "{root}/scripts/tree_guard.py" snapshot --repo . --owned "docs/specs/feat-a." --out docs/specs/feat-a.guard.json',
-    "python3 {root}/scripts/check_record.py docs/specs/feat-a.record.json",
-    "python3 {root}/scripts/check_record.py --complete docs/specs/feat-a.record.json",
-    "ASK",
-    "python3 {root}/scripts/render_record.py --record docs/specs/feat-a.record.json --spec docs/specs/feat-a.md --items docs/specs/feat-a.items.json",
-    "python3 {root}/scripts/check_spec.py --template {root}/core/templates/spec-feature.md docs/specs/feat-a.md",
-    "python3 {root}/scripts/check_items.py docs/specs/feat-a.items.json",
-    "REVIEW",
-    "python3 {root}/scripts/tree_guard.py verify --repo . --snapshot docs/specs/feat-a.guard.json",
-)
-SECOND_RUN = (
-    'python3 "{root}/scripts/tree_guard.py" snapshot --repo . --owned "docs/specs/feat-a." --out docs/specs/feat-a.guard.json',
-    "python3 {root}/scripts/render_record.py --record docs/specs/feat-a.record.json --spec docs/specs/feat-a.md --items docs/specs/feat-a.amend-1.items.json --amendment 1",
-    "python3 {root}/scripts/check_items.py --amendment docs/specs/feat-a.amend-1.items.json",
-    "python3 {root}/scripts/tree_guard.py verify --repo . --snapshot docs/specs/feat-a.guard.json",
-)
+FIRST_RUN = "feat-a.20261020T100000Z"
+SECOND_RUN = "feat-a.20261020T120000Z"
+FIRST_START = datetime.datetime(2026, 10, 20, 10, 0, 0, tzinfo=datetime.timezone.utc)
+SECOND_START = datetime.datetime(2026, 10, 20, 12, 0, 0, tzinfo=datetime.timezone.utc)
+CHECKED = {"exit": 0, "errors": 0, "warnings": 0}
 SPEC = "\n".join((
     "# A feature",
     "",
@@ -75,88 +61,74 @@ def environment(base, session="s-1"):
     return dict(inherited, HOME=str(base / "home"), PLUGIN_METRICS_DIR=str(base / "store"), CLAUDE_CODE_SESSION_ID=session)
 
 
-def payload(repo, step, session="s-1"):
-    common = {
-        "hook_event_name": "PostToolUse",
-        "session_id": session,
-        "transcript_path": str(repo.parent / "home" / ".claude" / "projects" / "-tmp-Sample" / (session + ".jsonl")),
-        "cwd": str(repo),
-        "tool_use_id": "toolu_1",
-    }
-    if step == "ASK":
-        return dict(common, tool_name="AskUserQuestion", tool_input={"questions": []}, tool_response={"answers": {}})
-    if step == "REVIEW":
-        return dict(
-            common,
-            tool_name="Agent",
-            tool_input={"subagent_type": "interphase:spec-reviewer", "prompt": "review"},
-            tool_response={"content": [{"type": "text", "text": "Status: Issues found\n- Section 4: a\n"}]},
-        )
-    return dict(
-        common,
-        tool_name="Bash",
-        tool_input={"command": step.format(root=ROOT), "description": "run"},
-        tool_response={"stdout": "warning: x" if "check_record" in step else "", "stderr": ""},
-    )
-
-
-def run_hook(base, repo, step):
-    return subprocess.run(
-        [sys.executable, str(HOOK)],
-        input=json.dumps(payload(repo, step)),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        universal_newlines=True,
-        cwd=str(repo),
-        env=environment(base),
-        timeout=30,
-    )
-
-
 def event_folder(base):
     return base / "store" / "plugin=interphase" / "kind=event" / "repo=Sample"
 
 
-def run_ids(base):
-    return sorted(path.name[:-len(".jsonl")] for path in event_folder(base).glob("feat-a.*.jsonl"))
-
-
-def first_ts(base, run):
-    first = (event_folder(base) / (run + ".jsonl")).read_text(encoding="utf-8").splitlines()[0]
-    return datetime.datetime.strptime(json.loads(first)["ts"], TIMESTAMP_FORMAT)
-
-
-def next_second():
-    time.sleep(1.1 - (time.time() % 1.0))
-
-
-def settle_detached_builds(base, runs):
-    summaries = base / "store" / "plugin=interphase" / "kind=summary" / "repo=Sample"
-    deadline = time.monotonic() + 30
-    while time.monotonic() < deadline and not all((summaries / (run + ".json")).exists() for run in runs):
-        time.sleep(0.2)
-    time.sleep(2)
-
-
-def write_transcript(base, runs):
-    path = base / "home" / ".claude" / "projects" / "-tmp-Sample" / "s-1.jsonl"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    records = [
-        {
-            "type": "assistant",
-            "uuid": "u-" + run,
-            "timestamp": first_ts(base, run).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
-            "message": {
-                "id": "msg-" + run,
-                "model": "claude-opus-5-5",
-                "role": "assistant",
-                "content": [{"type": "text", "text": "ok"}],
-                "usage": {"input_tokens": 1000, "output_tokens": 2000, "cache_read_input_tokens": 0},
-            },
-        }
-        for run in runs
+def write_run(base, run, started, events):
+    folder = event_folder(base)
+    folder.mkdir(parents=True, exist_ok=True)
+    lines = [
+        dict(
+            v=1,
+            ts=(started + datetime.timedelta(seconds=seconds)).strftime(TIMESTAMP_FORMAT),
+            plugin="interphase",
+            plugin_version="0.20.0",
+            kind="event",
+            event=name,
+            run=run,
+            parent=None,
+            session="s-1",
+            repo="Sample",
+            **fields
+        )
+        for seconds, name, fields in events
     ]
+    (folder / (run + ".jsonl")).write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")
+
+
+def assistant(message_id, moment, text="ok"):
+    return {
+        "type": "assistant",
+        "uuid": "u-" + message_id,
+        "timestamp": moment.strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+        "message": {
+            "id": message_id,
+            "model": "claude-opus-5-5",
+            "role": "assistant",
+            "content": [{"type": "text", "text": text}],
+            "usage": {"input_tokens": 1000, "output_tokens": 2000, "cache_read_input_tokens": 0},
+        },
+    }
+
+
+def write_transcript(path, records):
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("".join(json.dumps(record) + "\n" for record in records), encoding="utf-8")
+
+
+def write_transcripts(base):
+    folder = base / "home" / ".claude" / "projects" / "-tmp-Sample"
+    write_transcript(folder / "s-1.jsonl", [
+        assistant("msg-first", FIRST_START + datetime.timedelta(seconds=30)),
+        assistant("msg-second", SECOND_START + datetime.timedelta(seconds=30)),
+    ])
+    write_transcript(folder / "s-1" / "subagents" / "agent-r1.jsonl", [
+        assistant("msg-review", FIRST_START + datetime.timedelta(seconds=700), '- Section 4: a\n{"approved": false, "issues": 1}'),
+    ])
+
+
+def git_init(base, repo):
+    subprocess.run(
+        ["git", "init", "-q"],
+        cwd=str(repo),
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        env=dict(environment(base), GIT_CONFIG_NOSYSTEM="1"),
+        check=True,
+        timeout=60,
+    )
 
 
 def build_store(test):
@@ -164,33 +136,41 @@ def build_store(test):
     test.addCleanup(shutil.rmtree, str(base), True)
     repo = base / "Sample"
     specs = repo / "docs" / "specs"
-    (repo / ".git").mkdir(parents=True)
     specs.mkdir(parents=True)
     (base / "home").mkdir()
+    git_init(base, repo)
     record = {
-        "status": "in-progress",
+        "status": "handed-off",
         "seams": [{"name": "a"}],
         "criteria": [{"number": "5.1", "tests": [{"name": "t"}]}],
-        "steps": [{"name": "s", "msp": "a", "assumptions": ["x (relies on I1)"]}],
+        "steps": [{"name": "s", "msp": "a", "assumptions": ["x (relies on I1)"]}, {"name": "fix", "amendment": 1}],
         "rounds": [{"kind": "intent", "questions": 4, "changed": 1}, {"kind": "frontier", "questions": 3, "changed": 0}],
     }
     (specs / "feat-a.record.json").write_text(json.dumps(record), encoding="utf-8")
     (specs / "feat-a.md").write_text(SPEC, encoding="utf-8")
     (specs / "feat-a.decisions.md").write_text(DECISIONS, encoding="utf-8")
-    for step in FIRST_RUN:
-        test.assertEqual(run_hook(base, repo, step).returncode, 0)
-    handed_off = dict(record, status="handed-off", steps=record["steps"] + [{"name": "fix", "amendment": 1}])
-    (specs / "feat-a.record.json").write_text(json.dumps(handed_off), encoding="utf-8")
-    next_second()
-    for step in SECOND_RUN:
-        test.assertEqual(run_hook(base, repo, step).returncode, 0)
-    runs = run_ids(base)
-    test.assertEqual(len(runs), 2)
-    settle_detached_builds(base, runs)
-    write_transcript(base, runs)
-    for run in runs:
+    write_run(base, FIRST_RUN, FIRST_START, [
+        (0, "run.start", {"slug": "feat-a", "amends": None, "amending": False}),
+        (60, "round.recorded", dict(CHECKED, errors=0, warnings=1, seams=1, criteria=1, steps=1, rounds=2)),
+        (120, "steps.checked", CHECKED),
+        (300, "readback.asked", {"approved": True, "matched": "session"}),
+        (360, "spec.rendered", {"exit": 0, "amendment": None}),
+        (420, "spec.checked", CHECKED),
+        (480, "items.checked", dict(CHECKED, amendment=False)),
+        (540, "agent.dispatched", {"agent": "interphase:spec-reviewer", "agent_id": "r1", "matched": "session"}),
+        (900, "run.handoff", {"exit": 0, "errors": 0, "clean": True}),
+    ])
+    write_run(base, SECOND_RUN, SECOND_START, [
+        (0, "run.start", {"slug": "feat-a", "amends": FIRST_RUN, "amending": True}),
+        (60, "spec.rendered", {"exit": 0, "amendment": 1}),
+        (120, "items.checked", dict(CHECKED, amendment=True)),
+        (180, "run.handoff", {"exit": 0, "errors": 0, "clean": True}),
+    ])
+    write_transcripts(base)
+    for run in (FIRST_RUN, SECOND_RUN):
         result = subprocess.run(
             [sys.executable, str(SUMMARY), "--repo", str(repo), "--slug", "feat-a", "--run", run],
+            stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             universal_newlines=True,
