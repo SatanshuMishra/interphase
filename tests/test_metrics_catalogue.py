@@ -10,10 +10,10 @@ EVENTS = (
     "round.recorded",
     "steps.checked",
     "readback.asked",
+    "agent.dispatched",
     "spec.rendered",
     "spec.checked",
     "items.checked",
-    "review.done",
     "run.handoff",
 )
 SUMMARY_FIELDS = (
