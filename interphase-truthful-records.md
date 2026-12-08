@@ -1,7 +1,7 @@
 # interphase-truthful-records: interphase's share of the 2026-12-07 pipeline audit fixes: structured records and owner inputs gathered in the interview
 Status: active
-Updated: 2026-12-08T06:59:27.545Z
-Next ids: c8 D1 R1 S1
+Updated: 2026-12-08T07:17:32.386Z
+Next ids: c8 D2 R1 S1
 
 ## Goal
 
@@ -26,6 +26,8 @@ interphase spec for slug records-and-owner-inputs is written and rendered: 22 cr
 When the spec review returns, fix its issues once, re-render and re-check, verify the guard and hand off, then run pipeline setup for slug records-and-owner-inputs with ~/.mitosis/interphase/records-and-owner-inputs/facts.json.
 
 ## Decisions in force
+
+- D1 hand-off: build records-and-owner-inputs through the pipeline drive unattended: Hand the package to pipeline setup and the drive now, unattended, with facts in ~/.mitosis/interphase/records-and-owner-inputs/facts.json; the owner's waiver is the approval.
 
 ## Open risks
 
