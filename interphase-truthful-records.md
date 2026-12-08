@@ -1,6 +1,6 @@
 # interphase-truthful-records: interphase's share of the 2026-12-07 pipeline audit fixes: structured records and owner inputs gathered in the interview
 Status: parked
-Updated: 2026-12-08T07:53:34.910Z
+Updated: 2026-12-08T16:12:26.602Z
 Next ids: c8 D2 R1 S1
 
 ## Goal
@@ -23,9 +23,7 @@ interphase handed off slug records-and-owner-inputs: 25 criteria (5.23 and 5.24 
 
 ## Next step
 
-The owner merges https://github.com/SatanshuMishra/interphase/pull/71 and https://github.com/SatanshuMishra/interphase/pull/72 into feat/records-and-owner-inputs; then resume this thread and run pipeline drive event --repo /Users/satanshumishra/Documents/DevLabs/interphase --slug records-and-owner-inputs --name merged, and one pipeline drive wait.
-
-Needs: D1.
+The drive entered post-merge and runs it next.
 
 ## Decisions in force
 
