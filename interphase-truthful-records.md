@@ -1,0 +1,38 @@
+# interphase-truthful-records: interphase's share of the 2026-12-07 pipeline audit fixes: structured records and owner inputs gathered in the interview
+Status: active
+Updated: 2026-12-08T06:27:25.523Z
+Next ids: c8 D1 R1 S1
+
+## Goal
+
+Implement in the interphase repository its directives from /Users/Shared/pipeline-audit-2026-12/INTENT.md (M5 exit codes, approval field and read-backs; M2 and M3 as they bear on interphase's records; P6 owner inputs gathered in the interview), through the full lane of the request pipeline run unattended, ending when pipeline drive wait returns.
+
+## Done when
+
+- [ ] c1 Every interphase script records its own exit code on its event (N8)
+- [ ] c2 The spec reviewer's approval is a structured field in its reply and recorded true or false (N9)
+- [ ] c3 A real interview read-back is recorded as one with whether it was approved, and a question outside an interview is neither a read-back nor charged to an open run (N10, D4)
+- [ ] c4 interphase spend and children come from the run's own transcripts and recorded parent; session matching stays only for parentless runs, requires the parent started first and is labelled (D3, D5)
+- [ ] c5 A run in a worktree is filed under its main checkout's repository name (N5)
+- [ ] c6 The interview collects every owner input the spec needs before the read-back (P6)
+- [ ] c7 pipeline drive wait returns for the run and its next sentence, state and pull request links are reported
+
+## Where things stand
+
+Not started.
+
+## Next step
+
+Run lighthouse readiness for the interphase checkout, then invoke interphase:feature with the request and the owner's waived interview.
+
+## Decisions in force
+
+## Open risks
+
+## Settled, do not reopen
+
+## Where the details live
+
+- Intent: /Users/Shared/pipeline-audit-2026-12/INTENT.md (I1 to I11, directives P1 to P6 and M1 to M7)
+- Defects: /Users/Shared/pipeline-audit-2026-12/METRICS-DEFECTS.md (interphase's: N8, N9, N10, D4, D3, D5, N5)
+- Evidence: /Users/Shared/pipeline-audit-2026-12/evidence
