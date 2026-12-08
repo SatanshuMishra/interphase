@@ -1,6 +1,6 @@
 # interphase-truthful-records: interphase's share of the 2026-12-07 pipeline audit fixes: structured records and owner inputs gathered in the interview
 Status: parked
-Updated: 2026-12-08T16:12:26.602Z
+Updated: 2026-12-08T16:41:01.970Z
 Next ids: c8 D2 R1 S1
 
 ## Goal
@@ -23,7 +23,7 @@ interphase handed off slug records-and-owner-inputs: 25 criteria (5.23 and 5.24 
 
 ## Next step
 
-The drive entered post-merge and runs it next.
+The drive entered integrate and runs it next.
 
 ## Decisions in force
 
