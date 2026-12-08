@@ -285,6 +285,21 @@ class ReadBackLabelsCrossingTest(unittest.TestCase):
         self.assertEqual(newest["event"], "readback.asked")
         self.assertIs(newest["approved"], True)
 
+    def test_brief_lane_labels_are_recognised(self):
+        brief = (HOOK_ROOT / "core" / "brief.md").read_text(encoding="utf-8")
+        [line] = [text for text in brief.splitlines() if text.startswith("- Phase 7:")]
+        matches = HOOK_LABEL_PATTERN.findall(line)
+        self.assertEqual(len(matches), 1)
+        labels = matches[0]
+        self.assertEqual([labels], HOOK_LABEL_PATTERN.findall(hook_phase_seven_section()))
+        sandbox = HookSandbox(self)
+        questions = hook_read_back_questions(question="Approve?", labels=labels)
+        result = sandbox.run(hook_read_back(sandbox, {"Approve?": labels[0]}, questions))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        newest = sandbox.lines()[-1]
+        self.assertEqual(newest["event"], "readback.asked")
+        self.assertIs(newest["approved"], True)
+
 
 if __name__ == "__main__":
     unittest.main()
