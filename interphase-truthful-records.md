@@ -1,6 +1,6 @@
 # interphase-truthful-records: interphase's share of the 2026-12-07 pipeline audit fixes: structured records and owner inputs gathered in the interview
 Status: active
-Updated: 2026-12-08T07:17:59.029Z
+Updated: 2026-12-08T07:18:04.216Z
 Next ids: c8 D2 R1 S1
 
 ## Goal
@@ -19,11 +19,11 @@ Implement in the interphase repository its directives from /Users/Shared/pipelin
 
 ## Where things stand
 
-interphase handed off slug records-and-owner-inputs: 25 criteria (5.23 and 5.24 unproven, left to live runs), 49 locked test rows, 9 Steps in two MSPs (records, owner-inputs), review fixed, guard verify clean. ADRs 0007 to 0010 (superseding 0001 and 0002) and four glossary terms are written. The pipeline run is being set up.
+interphase handed off slug records-and-owner-inputs: 25 criteria (5.23 and 5.24 unproven, left to live runs), 49 locked test rows, 9 Steps in two MSPs (records, owner-inputs), review fixed, guard verify clean. ADRs 0007 to 0010 (superseding 0001 and 0002) and four glossary terms are written. The pipeline drive holds the run: home ~/.mitosis/interphase/records-and-owner-inputs, FEATURE branch feat/records-and-owner-inputs.
 
 ## Next step
 
-The drive entered amend-spec and runs it next.
+When pipeline drive wait returns for slug records-and-owner-inputs, report its next sentence, the run's state and the pull request links, then park the thread with that sentence, or close it if the run ended ready after clean-up.
 
 ## Decisions in force
 
