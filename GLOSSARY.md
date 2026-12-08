@@ -37,6 +37,22 @@ Interphase's description of everything it records: its purpose and objectives, a
 **Parent run**:
 The run of whatever started this run, named as <plugin>/<run id>; a run started on its own has none.
 
+**Loaded copy**:
+The interphase install a session loaded, whose folder the session's environment names; only its scripts record events.
+_Avoid_: active plugin, current install
+
+**Session match**:
+The attribution of an event the hook records to the newest run of the repository whose newest event was written in the same session; such an event is marked matched session.
+_Avoid_: time window, session guess
+
+**Verdict line**:
+The last line of the spec reviewer's reply, a JSON object holding whether it approved and how many issues it wrote.
+_Avoid_: status line, review status
+
+**Owner input**:
+A name, account or approval the work needs from the user, gathered in the interview before the read-back.
+_Avoid_: user dependency, manual step
+
 **Acceptance line**:
 One machine-readable statement of how a criterion is proven, in the program's K1 shape: an id C<m>.<k>, exact or judged, the surface it runs on, the command run from the repository root and what passing means.
 _Avoid_: acceptance test, check line

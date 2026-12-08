@@ -12,18 +12,19 @@ import time
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-HOOK = ROOT / "scripts" / "metrics_hook.py"
+SCRIPTS = ROOT / "scripts"
 WRITER = ROOT / "scripts" / "metrics_writer.py"
 SUMMARY = ROOT / "scripts" / "metrics_summary.py"
 CATALOGUE = ROOT / "metrics" / "catalogue.json"
-INHERITED_OUT = ("CLAUDE_CODE_SESSION_ID", "CLAUDE_PLUGIN_ROOT", "PLUGIN_METRICS_DIR", "PLUGIN_METRICS_PARENT")
+INHERITED_OUT = ("CLAUDE_CODE_SESSION_ID", "CLAUDE_PLUGIN_ROOT", "INTERPHASE_PLUGIN_ROOT", "PLUGIN_METRICS_DIR", "PLUGIN_METRICS_PARENT")
 ENVELOPE = ("v", "ts", "plugin", "plugin_version", "kind", "event", "run", "parent", "session", "repo")
 TIMESTAMP_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 RUN_STAMP_FORMAT = "%Y%m%dT%H%M%SZ"
 START = datetime.datetime(2026, 10, 20, 10, 0, 0, tzinfo=datetime.timezone.utc)
 SLOW_BUILD_MESSAGES = 300000
-SNAPSHOT = 'python3 "{root}/scripts/tree_guard.py" snapshot --repo . --owned "docs/specs/feat-a." --out docs/specs/feat-a.guard.json'
-CHECK_RECORD = "python3 {root}/scripts/check_record.py docs/specs/feat-a.record.json"
+SNAPSHOT = ("tree_guard.py", "snapshot", "--repo", ".", "--owned", "docs/specs/feat-a.", "--out", "docs/specs/feat-a.guard.json")
+CHECK_RECORD = ("check_record.py", "docs/specs/feat-a.record.json")
+REVIEWER = "interphase:spec-reviewer"
 
 Sandbox = collections.namedtuple("Sandbox", ("repo", "home", "store"))
 
@@ -32,10 +33,19 @@ def make_sandbox(test):
     base = pathlib.Path(tempfile.mkdtemp())
     test.addCleanup(shutil.rmtree, str(base), True)
     repo = base / "Sample"
-    (repo / ".git").mkdir(parents=True)
     (repo / "docs" / "specs").mkdir(parents=True)
     home = base / "home"
     home.mkdir()
+    subprocess.run(
+        ["git", "init", "-q"],
+        cwd=str(repo),
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        env=dict(os.environ, HOME=str(home), GIT_CONFIG_NOSYSTEM="1"),
+        check=True,
+        timeout=60,
+    )
     return Sandbox(repo, home, base / "store")
 
 
@@ -197,10 +207,9 @@ def main_transcript(sandbox, session):
     return sandbox.home / ".claude" / "projects" / "-tmp-Sample" / (session + ".jsonl")
 
 
-def agent_transcript(sandbox, session, agent_id, agent_type, records):
+def agent_transcript(sandbox, session, agent_id, records):
     path = sandbox.home / ".claude" / "projects" / "-tmp-Sample" / session / "subagents" / ("agent-" + agent_id + ".jsonl")
     write_transcript(path, records)
-    path.with_name("agent-" + agent_id + ".meta.json").write_text(json.dumps({"agentType": agent_type}), encoding="utf-8")
 
 
 def spend_run(test, sandbox, records, sessions=("s-1",)):
@@ -212,28 +221,16 @@ def spend_run(test, sandbox, records, sessions=("s-1",)):
     return built(test, sandbox, run, events)
 
 
-def hook_payload(sandbox, command, session="s-1"):
-    return {
-        "hook_event_name": "PostToolUse",
-        "session_id": session,
-        "transcript_path": str(main_transcript(sandbox, session)),
-        "cwd": str(sandbox.repo),
-        "tool_name": "Bash",
-        "tool_input": {"command": command, "description": "run"},
-        "tool_use_id": "toolu_1",
-        "tool_response": {"stdout": "", "stderr": "", "interrupted": False, "isImage": False},
-    }
-
-
-def run_hook(sandbox, payload, session="s-1"):
+def run_script(sandbox, command, session="s-1"):
+    script, arguments = command[0], command[1:]
     return subprocess.run(
-        [sys.executable, str(HOOK)],
-        input=json.dumps(payload),
+        [sys.executable, str(SCRIPTS / script)] + list(arguments),
+        stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         universal_newlines=True,
         cwd=str(sandbox.repo),
-        env=environment(sandbox, session),
+        env=dict(environment(sandbox, session), INTERPHASE_PLUGIN_ROOT=os.path.realpath(str(ROOT))),
         timeout=30,
     )
 
@@ -305,9 +302,8 @@ def described_value(entry, value, where):
 class SummaryBuildTest(unittest.TestCase):
     def test_event_starts_summary(self):
         sandbox = make_sandbox(self)
-        for command in (SNAPSHOT, CHECK_RECORD):
-            result = run_hook(sandbox, hook_payload(sandbox, command.format(root=ROOT)))
-            self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(run_script(sandbox, SNAPSHOT).returncode, 0)
+        self.assertEqual(run_script(sandbox, CHECK_RECORD).stdout, "")
         runs = sorted(folder(sandbox, "event").glob("feat-a.*.jsonl"))
         self.assertEqual(len(runs), 1)
         target = summary_path(sandbox, runs[0].name[:-len(".jsonl")])
@@ -319,11 +315,11 @@ class SummaryBuildTest(unittest.TestCase):
         self.assertEqual(line["slug"], "feat-a")
         self.assertEqual(line["spend_scope"], "own")
 
-    def test_hook_returns_before_summary(self):
+    def test_recording_script_returns_before_summary(self):
         sandbox = make_sandbox(self)
         run = slow_run(sandbox)
-        result = run_hook(sandbox, hook_payload(sandbox, CHECK_RECORD.format(root=ROOT)))
-        self.assertEqual(result.returncode, 0, result.stderr)
+        result = run_script(sandbox, CHECK_RECORD)
+        self.assertEqual(result.stdout, "")
         self.assertFalse(summary_path(sandbox, run).exists())
         self.assertTrue(wait_for(summary_path(sandbox, run), 60))
 
@@ -497,14 +493,14 @@ class SummaryCountsTest(unittest.TestCase):
         sandbox = make_sandbox(self)
         first = built(self, sandbox, run_of("feat-a", at(0)), [
             START_EVENT,
-            event(10, "readback.asked"),
-            event(20, "readback.asked"),
+            event(10, "readback.asked", {"approved": False, "matched": "session"}),
+            event(20, "readback.asked", {"approved": True, "matched": "session"}),
             event(30, "spec.rendered", {"exit": 0, "amendment": None}),
             event(40, "run.handoff", {"exit": 0, "errors": 0, "clean": True}),
         ])
         second = built(self, sandbox, run_of("feat-a", at(100)), [
             event(100, "run.start", {"slug": "feat-a", "amends": None, "amending": False}),
-            event(110, "readback.asked"),
+            event(110, "readback.asked", {"approved": False, "matched": "session"}),
         ])
         third = built(self, sandbox, run_of("feat-a", at(200)), [
             event(200, "run.start", {"slug": "feat-a", "amends": None, "amending": False}),
@@ -527,7 +523,7 @@ class SummaryCountsTest(unittest.TestCase):
         self.assertIn({"check": "spec", "runs": 2, "first_errors": 2, "first_warnings": 1, "last_errors": 0}, line["checks"])
         self.assertEqual([entry for entry in line["checks"] if entry["check"] == "items"], [])
 
-    def test_review_amendment_and_sessions(self):
+    def test_amendment_and_sessions(self):
         sandbox = make_sandbox(self)
         write_spec_file(sandbox, "feat-a.record.json", {
             "seams": [],
@@ -536,10 +532,8 @@ class SummaryCountsTest(unittest.TestCase):
         })
         line = built(self, sandbox, run_of("feat-a"), [
             event(0, "run.start", {"slug": "feat-a", "amends": "feat-a.20261001T100000Z", "amending": True}, "s-1"),
-            event(10, "review.done", {"approved": False, "issues": 2}, "s-2"),
+            event(10, "readback.asked", {"approved": True, "matched": "session"}, "s-2"),
         ])
-        self.assertIs(line["review_approved"], False)
-        self.assertEqual(line["review_issues"], 2)
         self.assertEqual(line["amendment"], 2)
         self.assertEqual(line["amends"], "feat-a.20261001T100000Z")
         self.assertEqual(line["sessions"], 2)
@@ -570,7 +564,7 @@ class SummaryRepositoryFilesTest(unittest.TestCase):
     def test_snapshot_with_a_record_that_is_not_a_plain_file_still_starts_a_run(self):
         sandbox = make_sandbox(self)
         os.mkfifo(str(sandbox.repo / "docs" / "specs" / "feat-a.record.json"))
-        result = run_hook(sandbox, hook_payload(sandbox, SNAPSHOT.format(root=ROOT)))
+        result = run_script(sandbox, SNAPSHOT)
         self.assertEqual((result.returncode, result.stdout), (0, ""))
         runs = sorted(folder(sandbox, "event").glob("feat-a.*.jsonl"))
         self.assertEqual(len(runs), 1)
@@ -589,7 +583,7 @@ class SummaryTimeTest(unittest.TestCase):
             event(2000, "readback.asked"),
             event(3000, "spec.rendered", {"exit": 0, "amendment": None}),
             event(3300, "spec.checked", {"exit": 0, "errors": 0, "warnings": 0}),
-            event(3600, "review.done", {"approved": True, "issues": 0}),
+            event(3600, "items.checked", {"exit": 0, "errors": 0, "warnings": 0, "amendment": False}),
             event(3700, "run.handoff", {"exit": 0, "errors": 0, "clean": True}),
         ])
         self.assertEqual(line["lead_seconds"], 3700)
@@ -682,13 +676,6 @@ class SummarySpendTest(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["messages"], 1)
 
-    def test_own_agents_only(self):
-        sandbox = make_sandbox(self)
-        agent_transcript(sandbox, "s-1", "a1", "interphase:spec-reviewer", [assistant(at(200), tokens=usage(10, 10), message_id="msg_review")])
-        agent_transcript(sandbox, "s-1", "a2", "general-purpose", [assistant(at(250), tokens=usage(10, 10), message_id="msg_other")])
-        line = spend_run(self, sandbox, [assistant(at(300), tokens=usage(1000, 2000))])
-        self.assertEqual(sorted(row["agent"] for row in line["models"]), ["interphase:spec-reviewer", "main session"])
-
     def test_unpriced_model_makes_usd_null(self):
         sandbox = make_sandbox(self)
         line = spend_run(self, sandbox, [assistant(at(300), model="claude-unknown-1", tokens=usage(1000, 2000))])
@@ -747,23 +734,22 @@ class SummaryDescribedTest(unittest.TestCase):
         })
         write_spec_file(sandbox, "feat-a.md", "Pathway: feature.\n\n## 4. Decisions\n\n### Assumptions\n\n- x (relies on I1)\n\n## 5. Test seams\n")
         write_spec_file(sandbox, "feat-a.decisions.md", "## Intent\n\n- I1 Goal: a\n\n## Decisions\n\n- one\n")
-        now = datetime.datetime.now(datetime.timezone.utc)
-        write_transcript(main_transcript(sandbox, "s-1"), [assistant(now + datetime.timedelta(seconds=1), tokens=usage(10, 10))])
-        commands = (
-            SNAPSHOT,
-            CHECK_RECORD,
-            "python3 {root}/scripts/check_record.py --complete docs/specs/feat-a.record.json",
-            "python3 {root}/scripts/render_record.py --record docs/specs/feat-a.record.json --spec docs/specs/feat-a.md --items docs/specs/feat-a.items.json",
-            "python3 {root}/scripts/check_spec.py --template {root}/core/templates/spec-feature.md docs/specs/feat-a.md",
-            "python3 {root}/scripts/check_items.py docs/specs/feat-a.items.json",
-            "python3 {root}/scripts/tree_guard.py verify --repo . --snapshot docs/specs/feat-a.guard.json",
-        )
-        for command in commands:
-            self.assertEqual(run_hook(sandbox, hook_payload(sandbox, command.format(root=ROOT))).returncode, 0)
-        run = sorted(folder(sandbox, "event").glob("feat-a.*.jsonl"))[0].name[:-len(".jsonl")]
-        result = build(sandbox, run)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        line = read_summary(sandbox, run)
+        write_transcript(main_transcript(sandbox, "s-1"), [assistant(at(30), tokens=usage(10, 10))])
+        agent_transcript(sandbox, "s-1", "r1", [
+            assistant(at(500), tokens=usage(10, 10), message_id="msg_review", content=[{"type": "text", "text": '{"approved": true, "issues": 0}'}]),
+        ])
+        checked = {"exit": 0, "errors": 0, "warnings": 0}
+        line = built(self, sandbox, run_of("feat-a"), [
+            START_EVENT,
+            event(60, "round.recorded", dict(checked, seams=1, criteria=1, steps=1, rounds=1)),
+            event(120, "steps.checked", checked),
+            event(180, "readback.asked", {"approved": True, "matched": "session"}),
+            event(240, "spec.rendered", {"exit": 0, "amendment": None}),
+            event(300, "spec.checked", checked),
+            event(360, "items.checked", dict(checked, amendment=False)),
+            event(420, "agent.dispatched", {"agent": REVIEWER, "agent_id": "r1", "matched": "session"}),
+            event(600, "run.handoff", {"exit": 0, "errors": 0, "clean": True}),
+        ])
         with open(CATALOGUE, encoding="utf-8") as handle:
             fields = json.load(handle)["summary"]["fields"]
         plain = {key: value for key, value in line.items() if key not in ENVELOPE}

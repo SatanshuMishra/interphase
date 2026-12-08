@@ -69,10 +69,6 @@ class AgentsTest(unittest.TestCase):
                 frontmatter = parse_frontmatter(read_agent(relative))
                 actual = {key: frontmatter.get(key) for key in expected}
                 self.assertEqual(actual, expected)
-        _, body = split_frontmatter(read_agent("agents/spec-reviewer.md"))
-        for marker in ("Status:", "Approved", "Issues found"):
-            with self.subTest(marker=marker):
-                self.assertIn(marker, body)
 
     def test_scout_answers_with_locations(self):
         _, body = split_frontmatter(read_agent("agents/scout.md"))
@@ -203,10 +199,17 @@ class AgentsTest(unittest.TestCase):
 
     def test_spec_reviewer_writes_issues_as_dash_lines(self):
         _, body = split_frontmatter(read_agent("agents/spec-reviewer.md"))
-        self.assertIn("Then write each issue as one line starting `- ` that names the section or Step, the problem and why it matters.", body)
+        sentences = (
+            "Write each issue as one line starting `- ` that names the section or Step, the problem and why it matters. Start no other line with `- `.",
+            "End the reply with one line, outside any code block, holding only a JSON object with two keys: `approved`, `true` when you found no issue and `false` otherwise, and `issues`, the number of issue lines you wrote.",
+            'For example, a review that found two issues ends with `{"approved": false, "issues": 2}`, and one that found none ends with `{"approved": true, "issues": 0}`.',
+        )
+        for sentence in sentences:
+            with self.subTest(sentence=sentence):
+                self.assertIn(sentence, body)
+        self.assertEqual(sorted(sentences, key=body.find), list(sentences))
         self.assertIn("Start no other line with `- `.", body)
-        self.assertIn("Output a `Status:` line first. It reads `Approved` or `Issues found`.", body)
-        self.assertLess(body.index("Output a `Status:` line first."), body.index("Then write each issue as one line starting `- `"))
+        self.assertNotIn("Output a `Status:` line first.", body)
 
 
 if __name__ == "__main__":

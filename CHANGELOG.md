@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.0
+
+- Each of interphase's five recording scripts, tree_guard.py, check_record.py, render_record.py, check_spec.py and check_items.py, records its own event as it exits, with its own exit code and the counts of the error and warning findings it printed, through the new scripts/metrics_record.py. A check that could not run records null counts, a run starts only when the guard snapshot exits 0, and recording never changes a script's exit code or output.
+- A script records only when it runs from the interphase copy the session loaded: the new SessionStart hook scripts/session_env.py writes that copy's folder into the session's environment file as INTERPHASE_PLUGIN_ROOT, so test runs of a checkout or a worktree write nothing into the metrics store.
+- The metrics hook no longer reads Bash commands. It records a read-back, an AskUserQuestion question with the options Approve and Change something asked during a run's interview, with its answer, and each dispatch of interphase's scout or spec reviewer as agent.dispatched with its agent id. review.done is removed.
+- The run summary counts the spend of the agents the run dispatched, each from its own transcript, reads the spec reviewer's verdict from the JSON line that now ends its reply, takes approved from the last read-back's recorded answer, and files every run under the name of its repository's main checkout.
+- The interview asks for every owner input, each name, account and approval the work needs, before the read-back, asking where a credential is kept and never its value, and an unattended run fills or marks unproven what nobody gave.
+
 ## 0.19.0
 
 - A criterion about the repository's own authored text, a document, a README, a changelog, a version file, or the wording of a skill, a prompt or a brief, is a text criterion. It sits at the seam `authored-text`, which interphase reserves, and its acceptance lines' lint commands decide it with no test row; in a repository with no lint stage it keeps a test row at an ordinary seam. check_record.py accepts a text criterion with no test row, under --complete too, refuses one that carries a test row, refuses the reserved seam when its builder_runs is not true, asks for a locked list only for criteria that are not text criteria, and under --complete still needs fresh, passing feasibility results for a record that holds a text criterion and no locked list.

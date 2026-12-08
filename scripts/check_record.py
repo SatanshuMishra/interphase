@@ -1,12 +1,17 @@
 import hashlib
 import importlib.util
 import json
+import os
 import pathlib
 import re
 import sys
 
 USAGE = "usage: python3 check_record.py [--complete] RECORD"
 COMPLETE = "--complete"
+RECORDED = "round.recorded"
+COMPLETE_CHECKED = "steps.checked"
+COUNTED_LISTS = ("seams", "criteria", "steps", "rounds")
+CANNOT_RUN = 2
 RECORD_KEYS = ("seams", "criteria", "steps")
 STOPPED = "stopped"
 STATUSES = ("in-progress", "handed-off", STOPPED)
@@ -89,6 +94,7 @@ check_items = load_sibling("check_items")
 owned_formats = load_sibling("owned_formats")
 surface_probe = load_sibling("surface_probe")
 record_seams = load_sibling("record_seams")
+metrics_record = load_sibling("metrics_record")
 K1 = "k1-acceptance"
 K2 = "k2-locked"
 K2_LOCKED = "/properties/locked"
@@ -1234,20 +1240,59 @@ def read_text(path):
         return None
 
 
+def finding_counts(code, severities):
+    if code == CANNOT_RUN:
+        return {"errors": None, "warnings": None}
+    return {"errors": severities.count("error"), "warnings": severities.count("warning")}
+
+
+def list_counts(text):
+    try:
+        record = json.loads(text) if text is not None else None
+    except (ValueError, RecursionError):
+        record = None
+    values = record if isinstance(record, dict) else {}
+    return {name: len(values[name]) if isinstance(values.get(name), list) else None for name in COUNTED_LISTS}
+
+
+def record_outcome(spec_path, event, fields):
+    if not metrics_record.loaded_copy(os.environ):
+        return
+    resolved = os.path.abspath(spec_path)
+    slug = metrics_record.slug_of(resolved)
+    tree = None if slug is None else metrics_record.work_tree(os.path.dirname(resolved))
+    if tree is not None:
+        metrics_record.record_event(os.environ, tree, slug, event, fields)
+
+
+def checked(path, text, complete):
+    if text is None:
+        print("cannot read: " + path, file=sys.stderr)
+        return CANNOT_RUN, ()
+    findings = check(text, complete)
+    for severity, message in findings:
+        print("%s: %s" % (severity, message))
+    return 1 if any(severity == "error" for severity, _ in findings) else 0, findings
+
+
+def outcome_fields(code, findings, text, complete):
+    counts = finding_counts(code, tuple(severity for severity, _ in findings))
+    if complete:
+        return dict({"exit": code}, **counts)
+    return dict({"exit": code}, **counts, **list_counts(text))
+
+
 def main(argv):
     arguments = parse_arguments(argv)
     if arguments is None:
         print(USAGE, file=sys.stderr)
-        return 2
+        return CANNOT_RUN
     path, complete = arguments
     text = read_text(path)
-    if text is None:
-        print("cannot read: " + path, file=sys.stderr)
-        return 2
-    findings = check(text, complete)
-    for severity, message in findings:
-        print("%s: %s" % (severity, message))
-    return 1 if any(severity == "error" for severity, _ in findings) else 0
+    code, findings = checked(path, text, complete)
+    event = COMPLETE_CHECKED if complete else RECORDED
+    record_outcome(path, event, outcome_fields(code, findings, text, complete))
+    return code
 
 
 if __name__ == "__main__":

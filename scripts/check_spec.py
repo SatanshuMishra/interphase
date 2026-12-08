@@ -1,3 +1,6 @@
+import importlib.util
+import os
+import pathlib
 import re
 import sys
 
@@ -20,6 +23,18 @@ INTENT_LINE = re.compile(r"^- (I\d+) \S")
 RELIES = re.compile(r"\brelies on (I\d+)\b", re.IGNORECASE)
 NONE_LINE = "- None"
 USAGE = "usage: check_spec.py --template TEMPLATE SPEC"
+CHECKED = "spec.checked"
+CANNOT_RUN = 2
+
+
+def load_sibling(name):
+    spec = importlib.util.spec_from_file_location(name, pathlib.Path(__file__).with_name(name + ".py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+metrics_record = load_sibling("metrics_record")
 
 
 def numbered_headings(lines):
@@ -218,21 +233,44 @@ def read_text(path):
         return None
 
 
-def main(argv):
-    arguments = parse_arguments(argv)
-    if arguments is None:
-        print(USAGE, file=sys.stderr)
-        return 2
-    template_path, spec_path = arguments
+def finding_counts(code, severities):
+    if code == CANNOT_RUN:
+        return {"errors": None, "warnings": None}
+    return {"errors": severities.count("error"), "warnings": severities.count("warning")}
+
+
+def record_outcome(spec_path, event, fields):
+    if not metrics_record.loaded_copy(os.environ):
+        return
+    resolved = os.path.abspath(spec_path)
+    slug = metrics_record.slug_of(resolved)
+    tree = None if slug is None else metrics_record.work_tree(os.path.dirname(resolved))
+    if tree is not None:
+        metrics_record.record_event(os.environ, tree, slug, event, fields)
+
+
+def checked(template_path, spec_path):
     texts = tuple((path, read_text(path)) for path in (template_path, spec_path))
     unreadable = tuple(path for path, text in texts if text is None)
     if unreadable:
         print("cannot read: " + ", ".join(unreadable), file=sys.stderr)
-        return 2
+        return CANNOT_RUN, ()
     findings = check(texts[0][1], texts[1][1])
     for severity, _, message in findings:
         print("{}: {}".format(severity, message))
-    return 1 if any(severity == "error" for severity, _, _ in findings) else 0
+    return 1 if any(severity == "error" for severity, _, _ in findings) else 0, findings
+
+
+def main(argv):
+    arguments = parse_arguments(argv)
+    if arguments is None:
+        print(USAGE, file=sys.stderr)
+        return CANNOT_RUN
+    template_path, spec_path = arguments
+    code, findings = checked(template_path, spec_path)
+    severities = tuple(severity for severity, _, _ in findings)
+    record_outcome(spec_path, CHECKED, dict({"exit": code}, **finding_counts(code, severities)))
+    return code
 
 
 if __name__ == "__main__":

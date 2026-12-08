@@ -66,8 +66,7 @@
         "summary.review_issues",
         "summary.review_approved",
         "event.spec.checked.errors",
-        "event.items.checked.errors",
-        "event.review.done.issues"
+        "event.items.checked.errors"
       ]
     },
     {
@@ -87,7 +86,7 @@
   "events": {
     "run.start": {
       "description": "A run started: interphase took its guard snapshot of the repository before writing a spec or an amendment.",
-      "writer": "the interphase metrics hook",
+      "writer": "interphase's tree_guard.py",
       "readers": [
         "the owner auditing interphase",
         "the interphase:metrics skill",
@@ -147,7 +146,7 @@
     },
     "round.recorded": {
       "description": "The record check ran on the interview record without --complete, after interphase wrote a round, a seam, a criterion or a Step.",
-      "writer": "the interphase metrics hook",
+      "writer": "interphase's check_record.py",
       "readers": [
         "the owner auditing interphase",
         "the interphase:metrics skill",
@@ -160,12 +159,12 @@
       "fields": {
         "exit": {
           "type": "integer",
-          "description": "The exit code of the record check as the shell reported it.",
-          "measured_from": "The hook payload of the Bash call: 0 when the call succeeded, the integer after \"Exit code \" on the first line of the error when it failed.",
+          "description": "The record check's own exit status.",
+          "measured_from": "Recorded by the script itself when it exits.",
           "unit": "none",
-          "includes": "The exit code when the command runs exactly one of interphase's scripts and that script is the command's last part.",
-          "excludes": "Commands where anything runs after the script, such as an echo of its exit code, commands that run more than one of interphase's scripts, and interrupted commands.",
-          "reading": "0 means the script passed; a higher number means it refused or failed. Null means the value is unknown or its source was absent; null is never zero.",
+          "includes": "The script's own exit status, whatever command ran it.",
+          "excludes": "The status of the shell or of any other program.",
+          "reading": "0 means the script passed; 1 means it found errors or refused; 2 means it could not run.",
           "readers": [
             "the owner auditing interphase",
             "the interphase:metrics skill",
@@ -175,12 +174,12 @@
         },
         "errors": {
           "type": "integer",
-          "description": "The number of lines the record check printed that start \"error:\".",
-          "measured_from": "A check's printed lines: the Bash call's stdout and stderr, or the error text after its first line when the call failed.",
+          "description": "The number of error findings the record check printed.",
+          "measured_from": "Recorded by the script itself when it exits: its own count of the error findings it printed, null when it exits 2.",
           "unit": "count",
-          "includes": "Every printed line starting \"error:\" when the command runs exactly one of interphase's scripts.",
-          "excludes": "Lines printed by any other part of the command, and every count on a command that runs more than one of interphase's scripts, whose outputs cannot be told apart.",
-          "reading": "Higher means the check found more errors in this draft; 0 means it found none. Null means the value is unknown or its source was absent; null is never zero.",
+          "includes": "Every error finding the script printed on this run of it.",
+          "excludes": "Output of any other program, and runs that exit 2, which record null.",
+          "reading": "Higher means more error findings; 0 means none. Null means the script exited 2; null is never zero.",
           "readers": [
             "the owner auditing interphase",
             "the interphase:metrics skill",
@@ -190,12 +189,12 @@
         },
         "warnings": {
           "type": "integer",
-          "description": "The number of lines the record check printed that start \"warning:\".",
-          "measured_from": "A check's printed lines: the Bash call's stdout and stderr, or the error text after its first line when the call failed.",
+          "description": "The number of warning findings the record check printed.",
+          "measured_from": "Recorded by the script itself when it exits: its own count of the warning findings it printed, null when it exits 2.",
           "unit": "count",
-          "includes": "Every printed line starting \"warning:\" when the command runs exactly one of interphase's scripts.",
-          "excludes": "Lines printed by any other part of the command, and every count on a command that runs more than one of interphase's scripts, whose outputs cannot be told apart.",
-          "reading": "Higher means the check found more warnings in this draft; 0 means it found none. Null means the value is unknown or its source was absent; null is never zero.",
+          "includes": "Every warning finding the script printed on this run of it.",
+          "excludes": "Output of any other program, and runs that exit 2, which record null.",
+          "reading": "Higher means more warning findings; 0 means none. Null means the script exited 2; null is never zero.",
           "readers": [
             "the owner auditing interphase",
             "the interphase:metrics skill",
@@ -267,7 +266,7 @@
     },
     "steps.checked": {
       "description": "The record check ran with --complete, checking that the record and its Steps are complete.",
-      "writer": "the interphase metrics hook",
+      "writer": "interphase's check_record.py",
       "readers": [
         "the owner auditing interphase",
         "the interphase:metrics skill",
@@ -279,12 +278,12 @@
       "fields": {
         "exit": {
           "type": "integer",
-          "description": "The exit code of the complete record check as the shell reported it.",
-          "measured_from": "The hook payload of the Bash call: 0 when the call succeeded, the integer after \"Exit code \" on the first line of the error when it failed.",
+          "description": "The complete record check's own exit status.",
+          "measured_from": "Recorded by the script itself when it exits.",
           "unit": "none",
-          "includes": "The exit code when the command runs exactly one of interphase's scripts and that script is the command's last part.",
-          "excludes": "Commands where anything runs after the script, such as an echo of its exit code, commands that run more than one of interphase's scripts, and interrupted commands.",
-          "reading": "0 means the script passed; a higher number means it refused or failed. Null means the value is unknown or its source was absent; null is never zero.",
+          "includes": "The script's own exit status, whatever command ran it.",
+          "excludes": "The status of the shell or of any other program.",
+          "reading": "0 means the script passed; 1 means it found errors or refused; 2 means it could not run.",
           "readers": [
             "the owner auditing interphase",
             "the interphase:metrics skill",
@@ -294,12 +293,12 @@
         },
         "errors": {
           "type": "integer",
-          "description": "The number of lines the complete record check printed that start \"error:\".",
-          "measured_from": "A check's printed lines: the Bash call's stdout and stderr, or the error text after its first line when the call failed.",
+          "description": "The number of error findings the complete record check printed.",
+          "measured_from": "Recorded by the script itself when it exits: its own count of the error findings it printed, null when it exits 2.",
           "unit": "count",
-          "includes": "Every printed line starting \"error:\" when the command runs exactly one of interphase's scripts.",
-          "excludes": "Lines printed by any other part of the command, and every count on a command that runs more than one of interphase's scripts, whose outputs cannot be told apart.",
-          "reading": "Higher means the check found more errors in this draft; 0 means it found none. Null means the value is unknown or its source was absent; null is never zero.",
+          "includes": "Every error finding the script printed on this run of it.",
+          "excludes": "Output of any other program, and runs that exit 2, which record null.",
+          "reading": "Higher means more error findings; 0 means none. Null means the script exited 2; null is never zero.",
           "readers": [
             "the owner auditing interphase",
             "the interphase:metrics skill",
@@ -309,12 +308,12 @@
         },
         "warnings": {
           "type": "integer",
-          "description": "The number of lines the complete record check printed that start \"warning:\".",
-          "measured_from": "A check's printed lines: the Bash call's stdout and stderr, or the error text after its first line when the call failed.",
+          "description": "The number of warning findings the complete record check printed.",
+          "measured_from": "Recorded by the script itself when it exits: its own count of the warning findings it printed, null when it exits 2.",
           "unit": "count",
-          "includes": "Every printed line starting \"warning:\" when the command runs exactly one of interphase's scripts.",
-          "excludes": "Lines printed by any other part of the command, and every count on a command that runs more than one of interphase's scripts, whose outputs cannot be told apart.",
-          "reading": "Higher means the check found more warnings in this draft; 0 means it found none. Null means the value is unknown or its source was absent; null is never zero.",
+          "includes": "Every warning finding the script printed on this run of it.",
+          "excludes": "Output of any other program, and runs that exit 2, which record null.",
+          "reading": "Higher means more warning findings; 0 means none. Null means the script exited 2; null is never zero.",
           "readers": [
             "the owner auditing interphase",
             "the interphase:metrics skill",
@@ -325,7 +324,7 @@
       }
     },
     "readback.asked": {
-      "description": "The person answered a question asked through AskUserQuestion during the run, such as the read-back.",
+      "description": "The person answered the read-back, an AskUserQuestion question with the options Approve and Change something, while the run was in its interview.",
       "writer": "the interphase metrics hook",
       "readers": [
         "the owner auditing interphase",
@@ -333,13 +332,114 @@
         "a query across plugins"
       ],
       "questions": [
-        "How many read-backs did the run ask before the spec was written?"
+        "How many read-backs did the run ask before the spec was written?",
+        "Did the person approve the read-back?"
       ],
-      "fields": {}
+      "fields": {
+        "approved": {
+          "type": "boolean",
+          "description": "Whether the person approved the read-back.",
+          "measured_from": "The answer in the AskUserQuestion result: true only for the answer Approve.",
+          "unit": "none",
+          "includes": "The recorded answer to the read-back question.",
+          "excludes": "Every other question.",
+          "reading": "true means the answer was Approve; false means any other answer. Null means no answer was recorded.",
+          "readers": [
+            "the owner auditing interphase",
+            "the interphase:metrics skill",
+            "a query across plugins"
+          ],
+          "question": "Did the person approve this read-back?"
+        },
+        "matched": {
+          "type": "enum",
+          "description": "How the event was attributed to its run.",
+          "measured_from": "Set by the hook: session, the event was attributed to the session's open run.",
+          "unit": "none",
+          "includes": "Every event of this name.",
+          "excludes": "Events a script records itself, which carry no such field.",
+          "reading": "session means the hook matched the run by the Claude Code session, not by a fact the run's script recorded.",
+          "readers": [
+            "the owner auditing interphase",
+            "the interphase:metrics skill",
+            "a query across plugins"
+          ],
+          "question": "How was this event matched to its run?",
+          "values": [
+            "session"
+          ]
+        }
+      }
+    },
+    "agent.dispatched": {
+      "description": "The run dispatched one of interphase's own agents, the scout or the spec reviewer.",
+      "writer": "the interphase metrics hook",
+      "readers": [
+        "the owner auditing interphase",
+        "the interphase:metrics skill",
+        "a query across plugins"
+      ],
+      "questions": [
+        "Which agents did the run dispatch?"
+      ],
+      "fields": {
+        "agent": {
+          "type": "enum",
+          "description": "The dispatched agent's type.",
+          "measured_from": "The agent type named in the dispatching tool call.",
+          "unit": "none",
+          "includes": "Dispatches of interphase's scout and spec reviewer.",
+          "excludes": "Every other agent type.",
+          "reading": "Names which of interphase's agents was dispatched.",
+          "readers": [
+            "the owner auditing interphase",
+            "the interphase:metrics skill",
+            "a query across plugins"
+          ],
+          "question": "Which agent was dispatched?",
+          "values": [
+            "interphase:scout",
+            "interphase:spec-reviewer"
+          ]
+        },
+        "agent_id": {
+          "type": "string",
+          "description": "The dispatched agent's id.",
+          "measured_from": "The agent's id in the dispatching tool's result.",
+          "unit": "id",
+          "includes": "Foreground and background dispatches.",
+          "excludes": "The agent's reply.",
+          "reading": "Names the agent's own transcript. Null means the result held no id.",
+          "readers": [
+            "the owner auditing interphase",
+            "the interphase:metrics skill",
+            "a query across plugins"
+          ],
+          "question": "Which transcript holds this agent's messages?"
+        },
+        "matched": {
+          "type": "enum",
+          "description": "How the event was attributed to its run.",
+          "measured_from": "Set by the hook: session, the event was attributed to the session's open run.",
+          "unit": "none",
+          "includes": "Every event of this name.",
+          "excludes": "Events a script records itself, which carry no such field.",
+          "reading": "session means the hook matched the run by the Claude Code session, not by a fact the run's script recorded.",
+          "readers": [
+            "the owner auditing interphase",
+            "the interphase:metrics skill",
+            "a query across plugins"
+          ],
+          "question": "How was this event matched to its run?",
+          "values": [
+            "session"
+          ]
+        }
+      }
     },
     "spec.rendered": {
       "description": "The render script wrote the spec and the items file from the record.",
-      "writer": "the interphase metrics hook",
+      "writer": "interphase's render_record.py",
       "readers": [
         "the owner auditing interphase",
         "the interphase:metrics skill",
@@ -352,12 +452,12 @@
       "fields": {
         "exit": {
           "type": "integer",
-          "description": "The exit code of the render script as the shell reported it.",
-          "measured_from": "The hook payload of the Bash call: 0 when the call succeeded, the integer after \"Exit code \" on the first line of the error when it failed.",
+          "description": "The render script's own exit status.",
+          "measured_from": "Recorded by the script itself when it exits.",
           "unit": "none",
-          "includes": "The exit code when the command runs exactly one of interphase's scripts and that script is the command's last part.",
-          "excludes": "Commands where anything runs after the script, such as an echo of its exit code, commands that run more than one of interphase's scripts, and interrupted commands.",
-          "reading": "0 means the script passed; a higher number means it refused or failed. Null means the value is unknown or its source was absent; null is never zero.",
+          "includes": "The script's own exit status, whatever command ran it.",
+          "excludes": "The status of the shell or of any other program.",
+          "reading": "0 means the script passed; 1 means it found errors or refused; 2 means it could not run.",
           "readers": [
             "the owner auditing interphase",
             "the interphase:metrics skill",
@@ -384,7 +484,7 @@
     },
     "spec.checked": {
       "description": "The spec check ran on the written spec.",
-      "writer": "the interphase metrics hook",
+      "writer": "interphase's check_spec.py",
       "readers": [
         "the owner auditing interphase",
         "the interphase:metrics skill",
@@ -396,12 +496,12 @@
       "fields": {
         "exit": {
           "type": "integer",
-          "description": "The exit code of the spec check as the shell reported it.",
-          "measured_from": "The hook payload of the Bash call: 0 when the call succeeded, the integer after \"Exit code \" on the first line of the error when it failed.",
+          "description": "The spec check's own exit status.",
+          "measured_from": "Recorded by the script itself when it exits.",
           "unit": "none",
-          "includes": "The exit code when the command runs exactly one of interphase's scripts and that script is the command's last part.",
-          "excludes": "Commands where anything runs after the script, such as an echo of its exit code, commands that run more than one of interphase's scripts, and interrupted commands.",
-          "reading": "0 means the script passed; a higher number means it refused or failed. Null means the value is unknown or its source was absent; null is never zero.",
+          "includes": "The script's own exit status, whatever command ran it.",
+          "excludes": "The status of the shell or of any other program.",
+          "reading": "0 means the script passed; 1 means it found errors or refused; 2 means it could not run.",
           "readers": [
             "the owner auditing interphase",
             "the interphase:metrics skill",
@@ -411,12 +511,12 @@
         },
         "errors": {
           "type": "integer",
-          "description": "The number of lines the spec check printed that start \"error:\".",
-          "measured_from": "A check's printed lines: the Bash call's stdout and stderr, or the error text after its first line when the call failed.",
+          "description": "The number of error findings the spec check printed.",
+          "measured_from": "Recorded by the script itself when it exits: its own count of the error findings it printed, null when it exits 2.",
           "unit": "count",
-          "includes": "Every printed line starting \"error:\" when the command runs exactly one of interphase's scripts.",
-          "excludes": "Lines printed by any other part of the command, and every count on a command that runs more than one of interphase's scripts, whose outputs cannot be told apart.",
-          "reading": "Higher means the check found more errors in this draft; 0 means it found none. Null means the value is unknown or its source was absent; null is never zero.",
+          "includes": "Every error finding the script printed on this run of it.",
+          "excludes": "Output of any other program, and runs that exit 2, which record null.",
+          "reading": "Higher means more error findings; 0 means none. Null means the script exited 2; null is never zero.",
           "readers": [
             "the owner auditing interphase",
             "the interphase:metrics skill",
@@ -426,12 +526,12 @@
         },
         "warnings": {
           "type": "integer",
-          "description": "The number of lines the spec check printed that start \"warning:\".",
-          "measured_from": "A check's printed lines: the Bash call's stdout and stderr, or the error text after its first line when the call failed.",
+          "description": "The number of warning findings the spec check printed.",
+          "measured_from": "Recorded by the script itself when it exits: its own count of the warning findings it printed, null when it exits 2.",
           "unit": "count",
-          "includes": "Every printed line starting \"warning:\" when the command runs exactly one of interphase's scripts.",
-          "excludes": "Lines printed by any other part of the command, and every count on a command that runs more than one of interphase's scripts, whose outputs cannot be told apart.",
-          "reading": "Higher means the check found more warnings in this draft; 0 means it found none. Null means the value is unknown or its source was absent; null is never zero.",
+          "includes": "Every warning finding the script printed on this run of it.",
+          "excludes": "Output of any other program, and runs that exit 2, which record null.",
+          "reading": "Higher means more warning findings; 0 means none. Null means the script exited 2; null is never zero.",
           "readers": [
             "the owner auditing interphase",
             "the interphase:metrics skill",
@@ -443,7 +543,7 @@
     },
     "items.checked": {
       "description": "The items check ran on the written Steps.",
-      "writer": "the interphase metrics hook",
+      "writer": "interphase's check_items.py",
       "readers": [
         "the owner auditing interphase",
         "the interphase:metrics skill",
@@ -455,12 +555,12 @@
       "fields": {
         "exit": {
           "type": "integer",
-          "description": "The exit code of the items check as the shell reported it.",
-          "measured_from": "The hook payload of the Bash call: 0 when the call succeeded, the integer after \"Exit code \" on the first line of the error when it failed.",
+          "description": "The items check's own exit status.",
+          "measured_from": "Recorded by the script itself when it exits.",
           "unit": "none",
-          "includes": "The exit code when the command runs exactly one of interphase's scripts and that script is the command's last part.",
-          "excludes": "Commands where anything runs after the script, such as an echo of its exit code, commands that run more than one of interphase's scripts, and interrupted commands.",
-          "reading": "0 means the script passed; a higher number means it refused or failed. Null means the value is unknown or its source was absent; null is never zero.",
+          "includes": "The script's own exit status, whatever command ran it.",
+          "excludes": "The status of the shell or of any other program.",
+          "reading": "0 means the script passed; 1 means it found errors or refused; 2 means it could not run.",
           "readers": [
             "the owner auditing interphase",
             "the interphase:metrics skill",
@@ -470,12 +570,12 @@
         },
         "errors": {
           "type": "integer",
-          "description": "The number of lines the items check printed that start \"error:\".",
-          "measured_from": "A check's printed lines: the Bash call's stdout and stderr, or the error text after its first line when the call failed.",
+          "description": "The number of error findings the items check printed.",
+          "measured_from": "Recorded by the script itself when it exits: its own count of the error findings it printed, null when it exits 2.",
           "unit": "count",
-          "includes": "Every printed line starting \"error:\" when the command runs exactly one of interphase's scripts.",
-          "excludes": "Lines printed by any other part of the command, and every count on a command that runs more than one of interphase's scripts, whose outputs cannot be told apart.",
-          "reading": "Higher means the check found more errors in this draft; 0 means it found none. Null means the value is unknown or its source was absent; null is never zero.",
+          "includes": "Every error finding the script printed on this run of it.",
+          "excludes": "Output of any other program, and runs that exit 2, which record null.",
+          "reading": "Higher means more error findings; 0 means none. Null means the script exited 2; null is never zero.",
           "readers": [
             "the owner auditing interphase",
             "the interphase:metrics skill",
@@ -485,12 +585,12 @@
         },
         "warnings": {
           "type": "integer",
-          "description": "The number of lines the items check printed that start \"warning:\".",
-          "measured_from": "A check's printed lines: the Bash call's stdout and stderr, or the error text after its first line when the call failed.",
+          "description": "The number of warning findings the items check printed.",
+          "measured_from": "Recorded by the script itself when it exits: its own count of the warning findings it printed, null when it exits 2.",
           "unit": "count",
-          "includes": "Every printed line starting \"warning:\" when the command runs exactly one of interphase's scripts.",
-          "excludes": "Lines printed by any other part of the command, and every count on a command that runs more than one of interphase's scripts, whose outputs cannot be told apart.",
-          "reading": "Higher means the check found more warnings in this draft; 0 means it found none. Null means the value is unknown or its source was absent; null is never zero.",
+          "includes": "Every warning finding the script printed on this run of it.",
+          "excludes": "Output of any other program, and runs that exit 2, which record null.",
+          "reading": "Higher means more warning findings; 0 means none. Null means the script exited 2; null is never zero.",
           "readers": [
             "the owner auditing interphase",
             "the interphase:metrics skill",
@@ -515,54 +615,9 @@
         }
       }
     },
-    "review.done": {
-      "description": "The interphase:spec-reviewer agent returned its one review of the spec and its Steps.",
-      "writer": "the interphase metrics hook",
-      "readers": [
-        "the owner auditing interphase",
-        "the interphase:metrics skill",
-        "a query across plugins"
-      ],
-      "questions": [
-        "Did the review approve the spec?",
-        "How many issues did the review raise?"
-      ],
-      "fields": {
-        "approved": {
-          "type": "boolean",
-          "description": "Whether the spec reviewer approved the spec.",
-          "measured_from": "The reviewer's reply: true when its first non-empty line is \"Status: Approved\", false when it is \"Status: Issues found\".",
-          "unit": "none",
-          "includes": "The reviewer's own Status line.",
-          "excludes": "Any judgement in the reply's prose.",
-          "reading": "true means approved; false means issues were found. Null means the value is unknown or its source was absent; null is never zero.",
-          "readers": [
-            "the owner auditing interphase",
-            "the interphase:metrics skill",
-            "a query across plugins"
-          ],
-          "question": "Did interphase's spec pass its review?"
-        },
-        "issues": {
-          "type": "integer",
-          "description": "The number of issues the spec reviewer raised.",
-          "measured_from": "The reviewer's reply: the lines after its Status line that start \"- \".",
-          "unit": "count",
-          "includes": "Every issue line the reviewer wrote.",
-          "excludes": "Prose lines that do not start \"- \".",
-          "reading": "Higher means the review found more issues; 0 means it found none. Null means the value is unknown or its source was absent; null is never zero.",
-          "readers": [
-            "the owner auditing interphase",
-            "the interphase:metrics skill",
-            "a query across plugins"
-          ],
-          "question": "How many issues did the review find in the spec?"
-        }
-      }
-    },
     "run.handoff": {
       "description": "The guard verify ran, comparing the repository with the snapshot at hand-off.",
-      "writer": "the interphase metrics hook",
+      "writer": "interphase's tree_guard.py",
       "readers": [
         "the owner auditing interphase",
         "the interphase:metrics skill",
@@ -574,12 +629,12 @@
       "fields": {
         "exit": {
           "type": "integer",
-          "description": "The exit code of the guard verify as the shell reported it.",
-          "measured_from": "The hook payload of the Bash call: 0 when the call succeeded, the integer after \"Exit code \" on the first line of the error when it failed.",
+          "description": "The guard verify's own exit status.",
+          "measured_from": "Recorded by the script itself when it exits.",
           "unit": "none",
-          "includes": "The exit code when the command runs exactly one of interphase's scripts and that script is the command's last part.",
-          "excludes": "Commands where anything runs after the script, such as an echo of its exit code, commands that run more than one of interphase's scripts, and interrupted commands.",
-          "reading": "0 means the script passed; a higher number means it refused or failed. Null means the value is unknown or its source was absent; null is never zero.",
+          "includes": "The script's own exit status, whatever command ran it.",
+          "excludes": "The status of the shell or of any other program.",
+          "reading": "0 means the script passed; 1 means it found errors or refused; 2 means it could not run.",
           "readers": [
             "the owner auditing interphase",
             "the interphase:metrics skill",
@@ -589,12 +644,12 @@
         },
         "errors": {
           "type": "integer",
-          "description": "The number of lines the guard verify printed that start \"error:\".",
-          "measured_from": "A check's printed lines: the Bash call's stdout and stderr, or the error text after its first line when the call failed.",
+          "description": "The number of error findings the guard verify printed.",
+          "measured_from": "Recorded by the script itself when it exits: its own count of the error findings it printed, null when it exits 2.",
           "unit": "count",
-          "includes": "Every printed line starting \"error:\" when the command runs exactly one of interphase's scripts.",
-          "excludes": "Lines printed by any other part of the command, and every count on a command that runs more than one of interphase's scripts, whose outputs cannot be told apart.",
-          "reading": "Higher means the check found more errors in this draft; 0 means it found none. Null means the value is unknown or its source was absent; null is never zero.",
+          "includes": "Every error finding the script printed on this run of it.",
+          "excludes": "Output of any other program, and runs that exit 2, which record null.",
+          "reading": "Higher means more error findings; 0 means none. Null means the script exited 2; null is never zero.",
           "readers": [
             "the owner auditing interphase",
             "the interphase:metrics skill",
@@ -605,11 +660,11 @@
         "clean": {
           "type": "boolean",
           "description": "Whether the guard verify found the repository unchanged outside the spec package.",
-          "measured_from": "The guard verify's exit code and its printed error lines: false when the exit code is a non-zero integer or an error line was printed.",
+          "measured_from": "Recorded by the script itself when it exits: true for exit 0, false for exit 1 and null when the verify exits 2.",
           "unit": "none",
-          "includes": "The verify's own exit code and error lines.",
+          "includes": "The verify's own exit status.",
           "excludes": "Changes inside the spec package, which the guard allows.",
-          "reading": "true means the tree matched the snapshot; false means it differed. Null means both the exit code and the error count are unknown.",
+          "reading": "true means the tree matched the snapshot; false means it differed. Null means the verify could not run.",
           "readers": [
             "the owner auditing interphase",
             "the interphase:metrics skill",
@@ -776,7 +831,7 @@
       "phases": {
         "type": "array",
         "description": "The time spent in each phase of the run, in time order.",
-        "measured_from": "The run's events: the spans between the landmarks run.start, the first round.recorded, the first steps.checked, the last readback.asked, the first spec.rendered, the last check or review after that render, and run.handoff.",
+        "measured_from": "The run's events: the spans between the landmarks run.start, the first round.recorded, the first steps.checked, the last readback.asked, the first spec.rendered, the last check after that render, and run.handoff.",
         "unit": "none",
         "includes": "Each span between two landmarks present in time order.",
         "excludes": "Landmarks that are absent or earlier than the landmark kept before them.",
@@ -805,7 +860,7 @@
             "phase": {
               "type": "enum",
               "description": "The phase's name: ground for the first span, otherwise named for the landmark that ends it.",
-              "measured_from": "The landmark that ends the span: interview for steps.checked, read-back for readback.asked, write for spec.rendered, review for the last check or review, hand-off for run.handoff.",
+              "measured_from": "The landmark that ends the span: interview for steps.checked, read-back for readback.asked, write for spec.rendered, review for the last check after that render, hand-off for run.handoff.",
               "unit": "none",
               "includes": "The six phase names.",
               "excludes": "Nothing else.",
@@ -935,11 +990,11 @@
       },
       "readbacks": {
         "type": "integer",
-        "description": "The number of questions answered through AskUserQuestion during the run, such as the read-back.",
+        "description": "The number of read-back answers the hook recorded.",
         "measured_from": "The run's events: the readback.asked events.",
         "unit": "count",
-        "includes": "Every AskUserQuestion answer in the run's sessions while the run was open.",
-        "excludes": "Questions asked in plain text.",
+        "includes": "Every read-back answer the hook recorded while the run was in its interview.",
+        "excludes": "Every other question, and read-backs answered after the spec was rendered.",
         "reading": "Higher means more read-backs before the spec was written; 0 means none. Null means the value is unknown or its source was absent; null is never zero.",
         "readers": [
           "the owner auditing interphase",
@@ -950,18 +1005,18 @@
       },
       "approved": {
         "type": "boolean",
-        "description": "Whether the person's read-back led to the spec being written.",
-        "measured_from": "The run's events: true when a spec.rendered follows the last readback.asked, false when read-backs were asked and no render follows.",
+        "description": "Whether the person approved the last read-back.",
+        "measured_from": "The run's events: the last readback.asked event's approved, its recorded answer.",
         "unit": "none",
-        "includes": "The read-backs and renders of the run.",
-        "excludes": "Runs without a read-back.",
-        "reading": "true means the spec was written after the last read-back; false means it was not written yet. Null means no read-back was asked.",
+        "includes": "The last read-back's recorded answer.",
+        "excludes": "Earlier read-backs, and renders, which never stand in for an answer.",
+        "reading": "true means the last answer was Approve; false means it was another answer. Null means no read-back or no answer was recorded.",
         "readers": [
           "the owner auditing interphase",
           "the interphase:metrics skill",
           "a query across plugins"
         ],
-        "question": "Did the read-back reach an approved spec?"
+        "question": "Did the person approve the read-back?"
       },
       "decisions": {
         "type": "integer",
@@ -1306,11 +1361,11 @@
       "review_approved": {
         "type": "boolean",
         "description": "Whether the spec reviewer approved the spec.",
-        "measured_from": "The run's last review.done event: its approved.",
+        "measured_from": "The verdict line of the last dispatched spec reviewer's own reply, read from its transcript: its approved.",
         "unit": "none",
-        "includes": "The last review of the run.",
-        "excludes": "Earlier reviews.",
-        "reading": "true means approved; false means issues were found. Null means the value is unknown or its source was absent; null is never zero.",
+        "includes": "The last dispatched spec reviewer's verdict.",
+        "excludes": "Earlier reviews and the reply's prose.",
+        "reading": "true means approved; false means not approved. Null means no reviewer was dispatched or its verdict line was missing or malformed; null is never zero.",
         "readers": [
           "the owner auditing interphase",
           "the interphase:metrics skill",
@@ -1321,11 +1376,11 @@
       "review_issues": {
         "type": "integer",
         "description": "The number of issues the spec reviewer raised.",
-        "measured_from": "The run's last review.done event: its issues.",
+        "measured_from": "The verdict line of the last dispatched spec reviewer's own reply, read from its transcript: its issues.",
         "unit": "count",
-        "includes": "Issue lines of the last review.",
-        "excludes": "Earlier reviews and prose lines.",
-        "reading": "Higher means the review found more issues; 0 means none. Null means the value is unknown or its source was absent; null is never zero.",
+        "includes": "The issue count of the last dispatched spec reviewer's verdict.",
+        "excludes": "Earlier reviews and the reply's prose.",
+        "reading": "Higher means the review found more issues; 0 means none. Null means no reviewer was dispatched or its verdict line was missing or malformed; null is never zero.",
         "readers": [
           "the owner auditing interphase",
           "the interphase:metrics skill",
@@ -1338,9 +1393,9 @@
         "description": "What the run's own messages cost.",
         "measured_from": "The session transcripts: each counted message's tokens of each kind times the price table's per-million price for its model and kind, divided by one million and rounded to 6 decimal places.",
         "unit": "usd",
-        "includes": "Only the run's own main-session messages and its own interphase:scout and interphase:spec-reviewer agents' messages timed from the run's first event to its last, both included, each message once by its id.",
-        "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every other agent type, and every other plugin's spend.",
-        "reading": "Higher means the run cost more; 0 means it used no priced tokens. Null means a counted model has no price in the table, or the source was absent.",
+        "includes": "The run's own main-session messages timed from the run's first event to its last, both included, plus every message of each agent the run dispatched, whenever it ran, each message once by its id.",
+        "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every agent the run did not dispatch, and every other plugin's spend.",
+        "reading": "Higher means the run cost more; 0 means it used no priced tokens. Null means a counted model has no price in the table, a dispatched agent's transcript was missing, or the source was absent.",
         "readers": [
           "the owner auditing interphase",
           "the interphase:metrics skill",
@@ -1368,8 +1423,8 @@
         "description": "The run's own tokens of each of the five kinds.",
         "measured_from": "The session transcripts: each counted assistant message's usage.",
         "unit": "tokens",
-        "includes": "Only the run's own main-session messages and its own interphase:scout and interphase:spec-reviewer agents' messages timed from the run's first event to its last, both included, each message once by its id.",
-        "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every other agent type, and every other plugin's spend.",
+        "includes": "The run's own main-session messages timed from the run's first event to its last, both included, plus every message of each agent the run dispatched, whenever it ran, each message once by its id.",
+        "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every agent the run did not dispatch, and every other plugin's spend.",
         "reading": "Higher means more tokens. Null means the value is unknown or its source was absent; null is never zero.",
         "readers": [
           "the owner auditing interphase",
@@ -1383,8 +1438,8 @@
             "description": "Uncached input tokens over the whole run.",
             "measured_from": "The session transcripts: each counted assistant message's usage input_tokens.",
             "unit": "tokens",
-            "includes": "Only the run's own main-session messages and its own interphase:scout and interphase:spec-reviewer agents' messages timed from the run's first event to its last, both included, each message once by its id.",
-            "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every other agent type, and every other plugin's spend.",
+            "includes": "The run's own main-session messages timed from the run's first event to its last, both included, plus every message of each agent the run dispatched, whenever it ran, each message once by its id.",
+            "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every agent the run did not dispatch, and every other plugin's spend.",
             "reading": "Higher means more tokens of this kind; 0 means none. Null means the value is unknown or its source was absent; null is never zero.",
             "readers": [
               "the owner auditing interphase",
@@ -1398,8 +1453,8 @@
             "description": "Tokens written to the five-minute prompt cache over the whole run.",
             "measured_from": "The session transcripts: each counted assistant message's usage cache_creation.ephemeral_5m_input_tokens, or cache_creation_input_tokens when the usage has no cache_creation object.",
             "unit": "tokens",
-            "includes": "Only the run's own main-session messages and its own interphase:scout and interphase:spec-reviewer agents' messages timed from the run's first event to its last, both included, each message once by its id.",
-            "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every other agent type, and every other plugin's spend.",
+            "includes": "The run's own main-session messages timed from the run's first event to its last, both included, plus every message of each agent the run dispatched, whenever it ran, each message once by its id.",
+            "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every agent the run did not dispatch, and every other plugin's spend.",
             "reading": "Higher means more tokens of this kind; 0 means none. Null means the value is unknown or its source was absent; null is never zero.",
             "readers": [
               "the owner auditing interphase",
@@ -1413,8 +1468,8 @@
             "description": "Tokens written to the one-hour prompt cache over the whole run.",
             "measured_from": "The session transcripts: each counted assistant message's usage cache_creation.ephemeral_1h_input_tokens.",
             "unit": "tokens",
-            "includes": "Only the run's own main-session messages and its own interphase:scout and interphase:spec-reviewer agents' messages timed from the run's first event to its last, both included, each message once by its id.",
-            "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every other agent type, and every other plugin's spend.",
+            "includes": "The run's own main-session messages timed from the run's first event to its last, both included, plus every message of each agent the run dispatched, whenever it ran, each message once by its id.",
+            "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every agent the run did not dispatch, and every other plugin's spend.",
             "reading": "Higher means more tokens of this kind; 0 means none. Null means the value is unknown or its source was absent; null is never zero.",
             "readers": [
               "the owner auditing interphase",
@@ -1428,8 +1483,8 @@
             "description": "Tokens read from the prompt cache over the whole run.",
             "measured_from": "The session transcripts: each counted assistant message's usage cache_read_input_tokens.",
             "unit": "tokens",
-            "includes": "Only the run's own main-session messages and its own interphase:scout and interphase:spec-reviewer agents' messages timed from the run's first event to its last, both included, each message once by its id.",
-            "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every other agent type, and every other plugin's spend.",
+            "includes": "The run's own main-session messages timed from the run's first event to its last, both included, plus every message of each agent the run dispatched, whenever it ran, each message once by its id.",
+            "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every agent the run did not dispatch, and every other plugin's spend.",
             "reading": "Higher means more tokens of this kind; 0 means none. Null means the value is unknown or its source was absent; null is never zero.",
             "readers": [
               "the owner auditing interphase",
@@ -1443,8 +1498,8 @@
             "description": "Output tokens over the whole run.",
             "measured_from": "The session transcripts: each counted assistant message's usage output_tokens.",
             "unit": "tokens",
-            "includes": "Only the run's own main-session messages and its own interphase:scout and interphase:spec-reviewer agents' messages timed from the run's first event to its last, both included, each message once by its id.",
-            "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every other agent type, and every other plugin's spend.",
+            "includes": "The run's own main-session messages timed from the run's first event to its last, both included, plus every message of each agent the run dispatched, whenever it ran, each message once by its id.",
+            "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every agent the run did not dispatch, and every other plugin's spend.",
             "reading": "Higher means more tokens of this kind; 0 means none. Null means the value is unknown or its source was absent; null is never zero.",
             "readers": [
               "the owner auditing interphase",
@@ -1460,8 +1515,8 @@
         "description": "The run's own spend by agent and exact model id, ordered by usd descending with null last, then agent, then model.",
         "measured_from": "The session transcripts: each counted assistant message, grouped by its agent and model.",
         "unit": "none",
-        "includes": "Only the run's own main-session messages and its own interphase:scout and interphase:spec-reviewer agents' messages timed from the run's first event to its last, both included, each message once by its id.",
-        "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every other agent type, and every other plugin's spend.",
+        "includes": "The run's own main-session messages timed from the run's first event to its last, both included, plus every message of each agent the run dispatched, whenever it ran, each message once by its id.",
+        "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every agent the run did not dispatch, and every other plugin's spend.",
         "reading": "Each entry is one agent and model pair; an empty list means no message was counted. Null means the value is unknown or its source was absent; null is never zero.",
         "readers": [
           "the owner auditing interphase",
@@ -1474,8 +1529,8 @@
           "description": "One agent and model pair's spend.",
           "measured_from": "The counted messages of that agent and model.",
           "unit": "none",
-          "includes": "Only the run's own main-session messages and its own interphase:scout and interphase:spec-reviewer agents' messages timed from the run's first event to its last, both included, each message once by its id.",
-          "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every other agent type, and every other plugin's spend.",
+          "includes": "The run's own main-session messages timed from the run's first event to its last, both included, plus every message of each agent the run dispatched, whenever it ran, each message once by its id.",
+          "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every agent the run did not dispatch, and every other plugin's spend.",
           "reading": "Each entry is one pair.",
           "readers": [
             "the owner auditing interphase",
@@ -1519,8 +1574,8 @@
               "description": "The number of messages counted.",
               "measured_from": "The transcripts: each assistant message once by its id.",
               "unit": "count",
-              "includes": "Only the run's own main-session messages and its own interphase:scout and interphase:spec-reviewer agents' messages timed from the run's first event to its last, both included, each message once by its id.",
-              "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every other agent type, and every other plugin's spend.",
+              "includes": "The run's own main-session messages timed from the run's first event to its last, both included, plus every message of each agent the run dispatched, whenever it ran, each message once by its id.",
+              "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every agent the run did not dispatch, and every other plugin's spend.",
               "reading": "Higher means more messages; each message is counted once.",
               "readers": [
                 "the owner auditing interphase",
@@ -1534,8 +1589,8 @@
               "description": "This pair's tokens of each of the five kinds.",
               "measured_from": "The counted messages' usage.",
               "unit": "tokens",
-              "includes": "Only the run's own main-session messages and its own interphase:scout and interphase:spec-reviewer agents' messages timed from the run's first event to its last, both included, each message once by its id.",
-              "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every other agent type, and every other plugin's spend.",
+              "includes": "The run's own main-session messages timed from the run's first event to its last, both included, plus every message of each agent the run dispatched, whenever it ran, each message once by its id.",
+              "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every agent the run did not dispatch, and every other plugin's spend.",
               "reading": "Higher means more tokens.",
               "readers": [
                 "the owner auditing interphase",
@@ -1549,8 +1604,8 @@
                   "description": "Uncached input tokens for this agent and model.",
                   "measured_from": "The session transcripts: each counted assistant message's usage input_tokens.",
                   "unit": "tokens",
-                  "includes": "Only the run's own main-session messages and its own interphase:scout and interphase:spec-reviewer agents' messages timed from the run's first event to its last, both included, each message once by its id.",
-                  "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every other agent type, and every other plugin's spend.",
+                  "includes": "The run's own main-session messages timed from the run's first event to its last, both included, plus every message of each agent the run dispatched, whenever it ran, each message once by its id.",
+                  "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every agent the run did not dispatch, and every other plugin's spend.",
                   "reading": "Higher means more tokens of this kind; 0 means none. Null means the value is unknown or its source was absent; null is never zero.",
                   "readers": [
                     "the owner auditing interphase",
@@ -1564,8 +1619,8 @@
                   "description": "Tokens written to the five-minute prompt cache for this agent and model.",
                   "measured_from": "The session transcripts: each counted assistant message's usage cache_creation.ephemeral_5m_input_tokens, or cache_creation_input_tokens when the usage has no cache_creation object.",
                   "unit": "tokens",
-                  "includes": "Only the run's own main-session messages and its own interphase:scout and interphase:spec-reviewer agents' messages timed from the run's first event to its last, both included, each message once by its id.",
-                  "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every other agent type, and every other plugin's spend.",
+                  "includes": "The run's own main-session messages timed from the run's first event to its last, both included, plus every message of each agent the run dispatched, whenever it ran, each message once by its id.",
+                  "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every agent the run did not dispatch, and every other plugin's spend.",
                   "reading": "Higher means more tokens of this kind; 0 means none. Null means the value is unknown or its source was absent; null is never zero.",
                   "readers": [
                     "the owner auditing interphase",
@@ -1579,8 +1634,8 @@
                   "description": "Tokens written to the one-hour prompt cache for this agent and model.",
                   "measured_from": "The session transcripts: each counted assistant message's usage cache_creation.ephemeral_1h_input_tokens.",
                   "unit": "tokens",
-                  "includes": "Only the run's own main-session messages and its own interphase:scout and interphase:spec-reviewer agents' messages timed from the run's first event to its last, both included, each message once by its id.",
-                  "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every other agent type, and every other plugin's spend.",
+                  "includes": "The run's own main-session messages timed from the run's first event to its last, both included, plus every message of each agent the run dispatched, whenever it ran, each message once by its id.",
+                  "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every agent the run did not dispatch, and every other plugin's spend.",
                   "reading": "Higher means more tokens of this kind; 0 means none. Null means the value is unknown or its source was absent; null is never zero.",
                   "readers": [
                     "the owner auditing interphase",
@@ -1594,8 +1649,8 @@
                   "description": "Tokens read from the prompt cache for this agent and model.",
                   "measured_from": "The session transcripts: each counted assistant message's usage cache_read_input_tokens.",
                   "unit": "tokens",
-                  "includes": "Only the run's own main-session messages and its own interphase:scout and interphase:spec-reviewer agents' messages timed from the run's first event to its last, both included, each message once by its id.",
-                  "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every other agent type, and every other plugin's spend.",
+                  "includes": "The run's own main-session messages timed from the run's first event to its last, both included, plus every message of each agent the run dispatched, whenever it ran, each message once by its id.",
+                  "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every agent the run did not dispatch, and every other plugin's spend.",
                   "reading": "Higher means more tokens of this kind; 0 means none. Null means the value is unknown or its source was absent; null is never zero.",
                   "readers": [
                     "the owner auditing interphase",
@@ -1609,8 +1664,8 @@
                   "description": "Output tokens for this agent and model.",
                   "measured_from": "The session transcripts: each counted assistant message's usage output_tokens.",
                   "unit": "tokens",
-                  "includes": "Only the run's own main-session messages and its own interphase:scout and interphase:spec-reviewer agents' messages timed from the run's first event to its last, both included, each message once by its id.",
-                  "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every other agent type, and every other plugin's spend.",
+                  "includes": "The run's own main-session messages timed from the run's first event to its last, both included, plus every message of each agent the run dispatched, whenever it ran, each message once by its id.",
+                  "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every agent the run did not dispatch, and every other plugin's spend.",
                   "reading": "Higher means more tokens of this kind; 0 means none. Null means the value is unknown or its source was absent; null is never zero.",
                   "readers": [
                     "the owner auditing interphase",
@@ -1626,8 +1681,8 @@
               "description": "What this pair's messages cost.",
               "measured_from": "The pair's tokens of each kind times the price table's per-million price, divided by one million and rounded to 6 decimal places.",
               "unit": "usd",
-              "includes": "Only the run's own main-session messages and its own interphase:scout and interphase:spec-reviewer agents' messages timed from the run's first event to its last, both included, each message once by its id.",
-              "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every other agent type, and every other plugin's spend.",
+              "includes": "The run's own main-session messages timed from the run's first event to its last, both included, plus every message of each agent the run dispatched, whenever it ran, each message once by its id.",
+              "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every agent the run did not dispatch, and every other plugin's spend.",
               "reading": "Higher means the pair cost more. Null means the model has no price in the table.",
               "readers": [
                 "the owner auditing interphase",
@@ -1674,8 +1729,8 @@
         "description": "Whose spend the run's spend fields count.",
         "measured_from": "Fixed by the summary builder.",
         "unit": "none",
-        "includes": "Only the run's own main-session messages and its own interphase:scout and interphase:spec-reviewer agents' messages timed from the run's first event to its last, both included, each message once by its id.",
-        "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every other agent type, and every other plugin's spend.",
+        "includes": "The run's own main-session messages timed from the run's first event to its last, both included, plus every message of each agent the run dispatched, whenever it ran, each message once by its id.",
+        "excludes": "The messages before the guard snapshot, which belong to the run of whatever started this one, records of the model <synthetic>, every agent the run did not dispatch, and every other plugin's spend.",
         "reading": "own means the spend fields hold this run's own spend only, so summing it with the spend of the run that started it counts nothing twice.",
         "readers": [
           "the owner auditing interphase",
