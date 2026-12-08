@@ -1,6 +1,6 @@
 # interphase-truthful-records: interphase's share of the 2026-12-07 pipeline audit fixes: structured records and owner inputs gathered in the interview
 Status: active
-Updated: 2026-12-08T06:27:25.523Z
+Updated: 2026-12-08T06:58:05.497Z
 Next ids: c8 D1 R1 S1
 
 ## Goal
@@ -19,11 +19,11 @@ Implement in the interphase repository its directives from /Users/Shared/pipelin
 
 ## Where things stand
 
-Not started.
+interphase spec for slug records-and-owner-inputs is written and rendered: 22 criteria, 47 locked test rows, 8 Steps in two MSPs (records, owner-inputs); record, spec and items checks pass; the one spec review is running.
 
 ## Next step
 
-Run lighthouse readiness for the interphase checkout, then invoke interphase:feature with the request and the owner's waived interview.
+Fix the spec reviewer's issues once, re-render and re-check, then hand off (glossary, ADRs, guard verify) and run pipeline setup for slug records-and-owner-inputs.
 
 ## Decisions in force
 
@@ -36,3 +36,4 @@ Run lighthouse readiness for the interphase checkout, then invoke interphase:fea
 - Intent: /Users/Shared/pipeline-audit-2026-12/INTENT.md (I1 to I11, directives P1 to P6 and M1 to M7)
 - Defects: /Users/Shared/pipeline-audit-2026-12/METRICS-DEFECTS.md (interphase's: N8, N9, N10, D4, D3, D5, N5)
 - Evidence: /Users/Shared/pipeline-audit-2026-12/evidence
+- Spec package: docs/specs/records-and-owner-inputs.{md,record.json,items.json,decisions.md} in the interphase checkout
