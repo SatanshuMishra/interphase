@@ -1,6 +1,6 @@
 # interphase-truthful-records: interphase's share of the 2026-12-07 pipeline audit fixes: structured records and owner inputs gathered in the interview
-Status: active
-Updated: 2026-12-08T07:53:19.364Z
+Status: parked
+Updated: 2026-12-08T07:53:34.910Z
 Next ids: c8 D2 R1 S1
 
 ## Goal
@@ -19,11 +19,13 @@ Implement in the interphase repository its directives from /Users/Shared/pipelin
 
 ## Where things stand
 
-interphase handed off slug records-and-owner-inputs: 25 criteria (5.23 and 5.24 unproven, left to live runs), 49 locked test rows, 9 Steps in two MSPs (records, owner-inputs), review fixed, guard verify clean. ADRs 0007 to 0010 (superseding 0001 and 0002) and four glossary terms are written. The pipeline drive holds the run: home ~/.mitosis/interphase/records-and-owner-inputs, FEATURE branch feat/records-and-owner-inputs.
+interphase handed off slug records-and-owner-inputs: 25 criteria (5.23 and 5.24 unproven, left to live runs), 49 locked test rows, 9 Steps in two MSPs (records, owner-inputs), review fixed, guard verify clean. ADRs 0007 to 0010 (superseding 0001 and 0002) and four glossary terms are written. The pipeline run (home ~/.mitosis/interphase/records-and-owner-inputs, FEATURE branch feat/records-and-owner-inputs) rests in awaiting-merge with two ready MSP pull requests: records https://github.com/SatanshuMishra/interphase/pull/71 and owner-inputs https://github.com/SatanshuMishra/interphase/pull/72.
 
 ## Next step
 
-The drive entered awaiting-merge: pull requests are ready to merge; it resumes on pipeline drive event --name merged.
+The owner merges https://github.com/SatanshuMishra/interphase/pull/71 and https://github.com/SatanshuMishra/interphase/pull/72 into feat/records-and-owner-inputs; then resume this thread and run pipeline drive event --repo /Users/satanshumishra/Documents/DevLabs/interphase --slug records-and-owner-inputs --name merged, and one pipeline drive wait.
+
+Needs: D1.
 
 ## Decisions in force
 
