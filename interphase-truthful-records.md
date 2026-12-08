@@ -1,6 +1,6 @@
 # interphase-truthful-records: interphase's share of the 2026-12-07 pipeline audit fixes: structured records and owner inputs gathered in the interview
 Status: active
-Updated: 2026-12-08T07:17:37.535Z
+Updated: 2026-12-08T07:17:59.029Z
 Next ids: c8 D2 R1 S1
 
 ## Goal
@@ -23,9 +23,7 @@ interphase handed off slug records-and-owner-inputs: 25 criteria (5.23 and 5.24 
 
 ## Next step
 
-Run pipeline setup for slug records-and-owner-inputs with ~/.mitosis/interphase/records-and-owner-inputs/facts.json, then pipeline run-do-not-flag, pipeline drive supervisor, pipeline drive start and one pipeline drive wait in the background.
-
-Needs: D1.
+The drive entered amend-spec and runs it next.
 
 ## Decisions in force
 
