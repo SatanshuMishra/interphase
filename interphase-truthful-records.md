@@ -1,6 +1,6 @@
 # interphase-truthful-records: interphase's share of the 2026-12-07 pipeline audit fixes: structured records and owner inputs gathered in the interview
 Status: active
-Updated: 2026-12-08T07:52:17.760Z
+Updated: 2026-12-08T07:52:18.531Z
 Next ids: c8 D2 R1 S1
 
 ## Goal
@@ -23,7 +23,7 @@ interphase handed off slug records-and-owner-inputs: 25 criteria (5.23 and 5.24 
 
 ## Next step
 
-The drive entered ship-check and runs it next.
+The drive entered ship and runs it next.
 
 ## Decisions in force
 
