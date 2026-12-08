@@ -1,6 +1,6 @@
 # interphase-truthful-records: interphase's share of the 2026-12-07 pipeline audit fixes: structured records and owner inputs gathered in the interview
 Status: parked
-Updated: 2026-12-08T17:09:40.885Z
+Updated: 2026-12-08T17:10:41.144Z
 Next ids: c8 D2 R1 S1
 
 ## Goal
@@ -23,7 +23,7 @@ interphase handed off slug records-and-owner-inputs: 25 criteria (5.23 and 5.24 
 
 ## Next step
 
-The drive entered feature-pr and runs it next.
+The drive entered draft-pr and the run has ended: draft FEATURE pull request; unmet checks: lighthouse verdict unproven: real read-backs carry the phase 7 labels. After the owner merges it, pipeline drive event --name feature-merged runs clean-up.
 
 ## Decisions in force
 
