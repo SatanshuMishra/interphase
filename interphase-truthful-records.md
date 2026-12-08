@@ -1,6 +1,6 @@
 # interphase-truthful-records: interphase's share of the 2026-12-07 pipeline audit fixes: structured records and owner inputs gathered in the interview
 Status: parked
-Updated: 2026-12-08T17:10:41.144Z
+Updated: 2026-12-08T17:10:59.851Z
 Next ids: c8 D2 R1 S1
 
 ## Goal
@@ -15,7 +15,7 @@ Implement in the interphase repository its directives from /Users/Shared/pipelin
 - [ ] c4 interphase spend and children come from the run's own transcripts and recorded parent; session matching stays only for parentless runs, requires the parent started first and is labelled (D3, D5)
 - [ ] c5 A run in a worktree is filed under its main checkout's repository name (N5)
 - [ ] c6 The interview collects every owner input the spec needs before the read-back (P6)
-- [ ] c7 pipeline drive wait returns for the run and its next sentence, state and pull request links are reported
+- [x] c7 pipeline drive wait returns for the run and its next sentence, state and pull request links are reported evidence: on 2026-12-08 the wait returned draft-pr with FEATURE pull request https://github.com/SatanshuMishra/interphase/pull/73
 
 ## Where things stand
 
@@ -23,7 +23,9 @@ interphase handed off slug records-and-owner-inputs: 25 criteria (5.23 and 5.24 
 
 ## Next step
 
-The drive entered draft-pr and the run has ended: draft FEATURE pull request; unmet checks: lighthouse verdict unproven: real read-backs carry the phase 7 labels. After the owner merges it, pipeline drive event --name feature-merged runs clean-up.
+The drive entered draft-pr and the run has ended: draft FEATURE pull request; unmet checks: lighthouse verdict unproven: real read-backs carry the phase 7 labels. After the owner merges it, pipeline drive event --name feature-merged runs clean-up. The FEATURE pull request is https://github.com/SatanshuMishra/interphase/pull/73.
+
+Needs: D1.
 
 ## Decisions in force
 
