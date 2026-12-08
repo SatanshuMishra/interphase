@@ -1,6 +1,8 @@
 import hashlib
+import importlib.util
 import json
 import os
+import pathlib
 import posixpath
 import re
 import sys
@@ -32,6 +34,8 @@ USAGE = "usage: python3 check_items.py [--amendment] ITEMS"
 CRITERIA_SECTION = "test seams"
 CHECK_AUTHOR = "check-author"
 AMENDMENT = "--amendment"
+CHECKED = "items.checked"
+CANNOT_RUN = 2
 UNCLAIMED = ("acceptance criterion ", " is claimed by no step's spec_ref")
 SCRIPT_EXTENSIONS = (".js", ".jsx", ".mjs", ".ts", ".tsx")
 EXPORT_FILES = (
@@ -43,6 +47,16 @@ EXPORT_FILES = (
     ("index.tsx", SCRIPT_EXTENSIONS),
     ("mod.rs", (".rs",)),
 )
+
+
+def load_sibling(name):
+    spec = importlib.util.spec_from_file_location(name, pathlib.Path(__file__).with_name(name + ".py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+metrics_record = load_sibling("metrics_record")
 
 
 def error(message):
@@ -800,21 +814,44 @@ def amendment_findings(findings):
     return tuple(finding for finding in findings if not unclaimed(finding))
 
 
+def finding_counts(code, severities):
+    if code == CANNOT_RUN:
+        return {"errors": None, "warnings": None}
+    return {"errors": severities.count("error"), "warnings": severities.count("warning")}
+
+
+def record_outcome(spec_path, event, fields):
+    if not metrics_record.loaded_copy(os.environ):
+        return
+    resolved = os.path.abspath(spec_path)
+    slug = metrics_record.slug_of(resolved)
+    tree = None if slug is None else metrics_record.work_tree(os.path.dirname(resolved))
+    if tree is not None:
+        metrics_record.record_event(os.environ, tree, slug, event, fields)
+
+
+def checked(path, amendment):
+    try:
+        found = check_file(path)
+    except (OSError, UnicodeDecodeError) as exc:
+        print("error: cannot read %s: %s" % (path, exc))
+        return CANNOT_RUN, ()
+    findings = amendment_findings(found) if amendment else found
+    for severity, _, message in findings:
+        print("%s: %s" % (severity, message))
+    return 1 if any(severity == "error" for severity, _, _ in findings) else 0, findings
+
+
 def main(argv):
     arguments = parse_arguments(argv)
     if arguments is None:
         print(USAGE, file=sys.stderr)
-        return 2
+        return CANNOT_RUN
     path, amendment = arguments
-    try:
-        checked = check_file(path)
-    except (OSError, UnicodeDecodeError) as exc:
-        print("error: cannot read %s: %s" % (path, exc))
-        return 2
-    findings = amendment_findings(checked) if amendment else checked
-    for severity, _, message in findings:
-        print("%s: %s" % (severity, message))
-    return 1 if any(severity == "error" for severity, _, _ in findings) else 0
+    code, findings = checked(path, amendment)
+    counts = finding_counts(code, tuple(severity for severity, _, _ in findings))
+    record_outcome(path, CHECKED, dict({"exit": code}, **counts, amendment=amendment))
+    return code
 
 
 if __name__ == "__main__":

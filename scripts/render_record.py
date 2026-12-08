@@ -9,6 +9,8 @@ import sys
 USAGE = "usage: python3 render_record.py --record RECORD --spec SPEC --items ITEMS [--amendment N]"
 OPTIONS = ("--items", "--record", "--spec")
 AMENDMENT = "--amendment"
+RENDERED = "spec.rendered"
+CANNOT_RUN = 2
 AMENDMENT_RE = re.compile(r"[1-9][0-9]*")
 PROVES = "Acceptance criteria this Step proves:"
 CARRIED = ("after", "contract_group", "type", "complexity", "file_notes", "msp")
@@ -47,6 +49,7 @@ check_record = load_sibling("check_record")
 check_spec = load_sibling("check_spec")
 atomic_file = load_sibling("atomic_file")
 handoff_gate = load_sibling("handoff_gate")
+metrics_record = load_sibling("metrics_record")
 
 
 def one_line(text):
@@ -506,12 +509,27 @@ def refusal(messages):
     return 1
 
 
+def record_outcome(spec_path, event, fields):
+    if not metrics_record.loaded_copy(os.environ):
+        return
+    resolved = os.path.abspath(spec_path)
+    slug = metrics_record.slug_of(resolved)
+    tree = None if slug is None else metrics_record.work_tree(os.path.dirname(resolved))
+    if tree is not None:
+        metrics_record.record_event(os.environ, tree, slug, event, fields)
+
+
 def main(argv):
     arguments = parse_arguments(argv)
     if arguments is None:
         print(USAGE, file=sys.stderr)
-        return 2
-    record_path, spec_path, items_path, amendment = arguments
+        return CANNOT_RUN
+    code = rendered(*arguments)
+    record_outcome(arguments[0], RENDERED, {"exit": code, "amendment": arguments[3]})
+    return code
+
+
+def rendered(record_path, spec_path, items_path, amendment):
     texts = tuple((path, read_text(path)) for path in (record_path, spec_path))
     unreadable = tuple(path for path, text in texts if text is None)
     if unreadable:

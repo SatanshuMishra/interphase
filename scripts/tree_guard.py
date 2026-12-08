@@ -62,6 +62,8 @@ CACHE_FOLDERS = frozenset((
 CACHE_FILE_NAMES = frozenset((".eslintcache", ".coverage"))
 CACHE_SUFFIXES = (".pyc", ".pyo", ".tsbuildinfo")
 UNTRACKED_OR_IGNORED = ("?? ", "!! ")
+HANDOFF = "run.handoff"
+CANNOT_RUN = 2
 
 
 def load_sibling(name):
@@ -72,6 +74,7 @@ def load_sibling(name):
 
 
 atomic_file = load_sibling("atomic_file")
+metrics_record = load_sibling("metrics_record")
 
 
 class UsageError(Exception):
@@ -524,7 +527,7 @@ def command_snapshot(args):
         atomic_file.replace(args.out, (json.dumps(state, indent=2, sort_keys=True) + "\n").encode("utf-8"))
     except OSError as error:
         raise UsageError(f"cannot write snapshot: {args.out}: {error}")
-    return 0
+    return 0, ()
 
 
 def load_record(path):
@@ -591,7 +594,43 @@ def command_verify(args):
     refusals = () if record is None else store_record(args.record, record, judged(record, findings, args.unattended))
     if refusals:
         raise UsageError("; ".join(refusals))
-    return 1 if findings else 0
+    return 1 if findings else 0, tuple(findings)
+
+
+def spec_place(repo, spec_path):
+    if not metrics_record.loaded_copy(os.environ):
+        return None, None
+    slug = metrics_record.slug_of(os.path.abspath(spec_path))
+    tree = None if slug is None else metrics_record.work_tree(os.path.abspath(repo))
+    return (None, None) if tree is None else (tree, slug)
+
+
+def record_snapshot(args, code, findings):
+    if code != 0:
+        return
+    tree, slug = spec_place(args.repo, args.out)
+    if tree is not None:
+        metrics_record.start_run(os.environ, tree, slug)
+
+
+def handoff_fields(code, findings):
+    if code == CANNOT_RUN:
+        return {"exit": code, "errors": None, "clean": None}
+    return {"exit": code, "errors": len(findings), "clean": code == 0}
+
+
+def record_verify(args, code, findings):
+    tree, slug = spec_place(args.repo, args.snapshot)
+    if tree is not None:
+        metrics_record.record_event(os.environ, tree, slug, HANDOFF, handoff_fields(code, findings))
+
+
+def run_command(args):
+    try:
+        return args.handler(args)
+    except UsageError as error:
+        print(f"error: {error}")
+        return CANNOT_RUN, ()
 
 
 def build_parser():
@@ -602,13 +641,13 @@ def build_parser():
     snapshot.add_argument("--repo", required=True)
     snapshot.add_argument("--owned", action="append", default=[])
     snapshot.add_argument("--out", required=True)
-    snapshot.set_defaults(handler=command_snapshot)
+    snapshot.set_defaults(handler=command_snapshot, recorder=record_snapshot)
     verify = commands.add_parser("verify")
     verify.add_argument("--repo", required=True)
     verify.add_argument("--snapshot", required=True)
     verify.add_argument("--record")
     verify.add_argument("--unattended", action="store_true")
-    verify.set_defaults(handler=command_verify)
+    verify.set_defaults(handler=command_verify, recorder=record_verify)
     return parser
 
 
@@ -623,11 +662,9 @@ def main(argv):
     args, code = parse(argv)
     if args is None:
         return code
-    try:
-        return args.handler(args)
-    except UsageError as error:
-        print(f"error: {error}")
-        return 2
+    code, findings = run_command(args)
+    args.recorder(args, code, findings)
+    return code
 
 
 if __name__ == "__main__":
