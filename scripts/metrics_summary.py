@@ -3,6 +3,7 @@ import datetime
 import fcntl
 import functools
 import importlib.util
+import json
 import os
 import pathlib
 import re
@@ -21,10 +22,14 @@ INFERRED = "(inferred)"
 RELIES_ON = re.compile(r"\(relies on([^)]*)\)")
 INTENT_ID = re.compile(r"\bI([0-9]+)\b")
 CHECKS = (("record", "round.recorded"), ("steps", "steps.checked"), ("spec", "spec.checked"), ("items", "items.checked"))
-CLOSING_CHECKS = ("spec.checked", "items.checked", "review.done")
+CLOSING_CHECKS = ("spec.checked", "items.checked")
 HANDOFF = "run.handoff"
 STATUSES = {True: "handed-off", False: "guard-difference"}
-OWN_AGENTS = ("interphase:scout", "interphase:spec-reviewer")
+DISPATCHED = "agent.dispatched"
+REVIEWER = "interphase:spec-reviewer"
+READ_BACK = "readback.asked"
+VERDICT_KEYS = frozenset(("approved", "issues"))
+SAFE_NAME = re.compile(r"[A-Za-z0-9_-]+")
 MAIN_SESSION = "main session"
 SYNTHETIC = "<synthetic>"
 TOKEN_KINDS = ("input", "cache_write_5m", "cache_write_1h", "cache_read", "output")
@@ -41,6 +46,7 @@ def load_script(name):
 
 
 FILES = load_script("metrics_files")
+RECORD = load_script("metrics_record")
 
 
 def moment(text):
@@ -168,11 +174,9 @@ def status_of(events):
 def readback_figures(events):
     if not events:
         return {"readbacks": None, "approved": None}
-    indexes = tuple(index for index, event in enumerate(events) if event.get("event") == "readback.asked")
-    if not indexes:
-        return {"readbacks": 0, "approved": None}
-    rendered = any(event.get("event") == "spec.rendered" for event in events[indexes[-1] + 1:])
-    return {"readbacks": len(indexes), "approved": rendered}
+    asked = named(events, READ_BACK)
+    answer = asked[-1].get("approved") if asked else None
+    return {"readbacks": len(asked), "approved": answer if isinstance(answer, bool) else None}
 
 
 def check_figures(events):
@@ -261,17 +265,73 @@ def main_transcripts(home, sessions):
     return tuple(path for session in sessions for path in sorted(folder.glob("*/" + session + ".jsonl")))
 
 
-def own_agent_transcripts(home, sessions):
-    folder = projects(home)
-    found = tuple(
-        (path, FILES.read_json(path.with_name(path.name[:-len(".jsonl")] + ".meta.json")))
-        for session in sessions
-        for path in sorted(folder.glob("*/" + session + "/subagents/agent-*.jsonl"))
-    )
+def safe_name(value):
+    return isinstance(value, str) and SAFE_NAME.fullmatch(value) is not None
+
+
+def agent_transcripts(home, dispatch):
+    session = dispatch.get("session")
+    agent_id = dispatch.get("agent_id")
+    if not (safe_name(session) and safe_name(agent_id)):
+        return ()
+    return tuple(sorted(projects(home).glob("*/" + session + "/subagents/agent-" + agent_id + ".jsonl")))
+
+
+def dispatched_agents(home, events):
     return tuple(
-        (path, meta.get("agentType")) for path, meta in found
-        if isinstance(meta, dict) and meta.get("agentType") in OWN_AGENTS
+        (dispatch.get("agent"), agent_transcripts(home, dispatch))
+        for dispatch in named(events, DISPATCHED)
     )
+
+
+def message_text(record):
+    message = record.get("message")
+    content = message.get("content") if isinstance(message, dict) else None
+    if isinstance(content, str):
+        return (content,)
+    return tuple(part.get("text") for part in parts(record) if part.get("type") == "text" and isinstance(part.get("text"), str))
+
+
+def message_id(record):
+    message = record.get("message")
+    return message.get("id") if isinstance(message, dict) else None
+
+
+def last_assistant_text(path):
+    replies = tuple(record for record in FILES.json_lines(path) if record.get("type") == "assistant")
+    if not replies:
+        return None
+    last = message_id(replies[-1])
+    pieces = (
+        tuple(piece for record in replies if message_id(record) == last for piece in message_text(record))
+        if last is not None else message_text(replies[-1])
+    )
+    text = "\n".join(pieces)
+    return text if text.strip() else None
+
+
+def verdict(text):
+    lines = tuple(line.strip() for line in (text or "").splitlines() if line.strip())
+    if not lines:
+        return None
+    try:
+        value = json.loads(lines[-1])
+    except ValueError:
+        return None
+    if not isinstance(value, dict) or frozenset(value) != VERDICT_KEYS:
+        return None
+    approved = value["approved"]
+    issues = value["issues"]
+    valid_issues = isinstance(issues, int) and not isinstance(issues, bool) and issues >= 0
+    return (approved, issues) if isinstance(approved, bool) and valid_issues else None
+
+
+def review_figures(home, events):
+    reviewers = tuple(dispatch for dispatch in named(events, DISPATCHED) if dispatch.get("agent") == REVIEWER)
+    paths = agent_transcripts(home, reviewers[-1]) if reviewers else ()
+    found = verdict(last_assistant_text(paths[-1])) if paths else None
+    approved, issues = found if found is not None else (None, None)
+    return {"approved": approved, "issues": issues}
 
 
 def parts(record):
@@ -342,16 +402,19 @@ def message_tokens(usage):
     }
 
 
-def counted_messages(sources, span):
-    start, end = span
+def within(record, window):
+    if window is None:
+        return True
+    at = transcript_moment(record.get("timestamp"))
+    return at is not None and window[0] <= at <= window[1]
 
-    def counted(record):
+
+def counted_messages(sources):
+    def counted(record, window):
         message = record.get("message") if isinstance(record.get("message"), dict) else {}
-        at = transcript_moment(record.get("timestamp"))
         return (
             record.get("type") == "assistant"
-            and at is not None
-            and start <= at <= end
+            and within(record, window)
             and (message.get("id") or record.get("uuid")) is not None
             and message.get("model") != SYNTHETIC
         )
@@ -361,7 +424,10 @@ def counted_messages(sources, span):
         return message.get("id") or record.get("uuid"), (agent, message.get("model"), message_tokens(message.get("usage")))
 
     pairs = tuple(
-        described(record, agent) for path, agent in sources for record in FILES.json_lines(path) if counted(record)
+        described(record, agent)
+        for path, agent, window in sources
+        for record in FILES.json_lines(path)
+        if counted(record, window)
     )
     return tuple(dict(reversed(pairs)).values())
 
@@ -376,13 +442,17 @@ def cost(tokens, price):
     return sum(tokens[kind] * float(price.get(kind, 0)) for kind in TOKEN_KINDS) / 1000000
 
 
-def spend_figures(home, sessions, span, prices):
+def spend_figures(home, sessions, events, span, prices):
     table = prices.get("per_million", {}) if isinstance(prices, dict) else {}
     date = prices.get("date") if isinstance(prices, dict) else None
-    sources = tuple((path, MAIN_SESSION) for path in main_transcripts(home, sessions)) + own_agent_transcripts(home, sessions)
+    agents = dispatched_agents(home, events)
+    missing = any(not paths or not isinstance(agent, str) for agent, paths in agents)
+    sources = tuple((path, MAIN_SESSION, span) for path in main_transcripts(home, sessions)) + tuple(
+        (path, agent, None) for agent, paths in agents if isinstance(agent, str) for path in paths
+    )
     if not sources or span is None:
         return {"usd": None, "prices_date": date, "tokens": None, "models": None, "unpriced": None}
-    messages = counted_messages(sources, span)
+    messages = counted_messages(sources)
     empty = {kind: 0 for kind in TOKEN_KINDS}
 
     def grouped(totals, message):
@@ -401,7 +471,7 @@ def spend_figures(home, sessions, span, prices):
         key=lambda row: (row["usd"] is None, -(row["usd"] or 0), row["agent"], str(row["model"])),
     )
     return {
-        "usd": None if unpriced else round(sum(usd for _, _, _, _, usd in exact), 6),
+        "usd": None if unpriced or missing else round(sum(usd for _, _, _, _, usd in exact), 6),
         "prices_date": date,
         "tokens": functools.reduce(added, (tokens for _, _, tokens in messages), empty),
         "models": models,
@@ -428,14 +498,14 @@ def summary(repo, slug, events, home, prices):
     start = next(iter(named(events, "run.start")), None)
     amends = start.get("amends") if start else None
     sessions = tuple(sorted(frozenset(event.get("session") for event in events if isinstance(event.get("session"), str))))
-    review = last_of(events, "review.done")
     span = run_span(events)
     spec = spec_figures(spec_file_lines(repo, slug + ".md"), load_script("check_spec"))
     decided = decisions_figures(spec_file_lines(repo, slug + ".decisions.md"))
     counts = record_figures(record, amends)
     timed = time_figures(events)
     readback = readback_figures(events)
-    spend = spend_figures(home, sessions, span, prices)
+    spend = spend_figures(home, sessions, events, span, prices)
+    review = review_figures(home, events)
     interview = round_figures(record)
     return {
         "slug": slug,
@@ -469,8 +539,8 @@ def summary(repo, slug, events, home, prices):
         "assumptions": spec["assumptions"],
         "assumptions_by_intent": spec["assumptions_by_intent"],
         "checks": check_figures(events),
-        "review_approved": review.get("approved") if review else None,
-        "review_issues": review.get("issues") if review else None,
+        "review_approved": review["approved"],
+        "review_issues": review["issues"],
         "usd": spend["usd"],
         "prices_date": spend["prices_date"],
         "tokens": spend["tokens"],
@@ -541,16 +611,20 @@ def main(argv):
     writer = load_script("metrics_writer")
     root = writer.store_root(os.environ)
     repo = pathlib.Path(arguments.repo).resolve()
-    event_file = writer.event_path(root, PLUGIN, repo.name, arguments.run)
+    repository = RECORD.repository_name(repo)
+    if repository is None:
+        sys.stderr.write(writer.WARNING_PREFIX + "the --repo folder is not inside a git repository\n")
+        return 1
+    event_file = writer.event_path(root, PLUGIN, repository, arguments.run)
     read = event_bytes(event_file)
     home = os.environ.get("HOME") or str(pathlib.Path.home())
     fields = summary(repo, arguments.slug, parsed_events(read), home, FILES.read_json(SCRIPTS / "metrics_prices.json"))
     warning = write_when_current(
         event_file,
         read,
-        writer.summary_path(root, PLUGIN, repo.name, arguments.run),
+        writer.summary_path(root, PLUGIN, repository, arguments.run),
         started,
-        lambda: writer.write_summary(PLUGIN, FILES.plugin_version(PLUGIN_FOLDER), repo.name, arguments.run, fields),
+        lambda: writer.write_summary(PLUGIN, FILES.plugin_version(PLUGIN_FOLDER), repository, arguments.run, fields),
     )
     if warning is not None:
         sys.stderr.write(warning + "\n")
