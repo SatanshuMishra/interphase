@@ -11,6 +11,7 @@ import unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from feasibility_fixture import feasible
+import real_claude
 
 TIMEOUT = 60
 RUNNABLE_SEAM = {
@@ -82,7 +83,6 @@ BOTH_MACHINES = '[{"name": "android-14", "platform": "android"}, {"name": "macos
 MACOS_ONLY = '[{"name": "macos-15", "platform": "macos"}]'
 STUBS = {
     "playwright": "#!/bin/sh\necho 'Version 1.40.0'\nexit 0\n",
-    "claude": "#!/bin/sh\necho 'claude 2.0.0'\nexit 0\n",
 }
 
 
@@ -166,7 +166,7 @@ def feature_template():
     return path.read_text(encoding="utf-8")
 
 
-def path_folder(base, python=True, stubs=None):
+def path_folder(base, python=True, stubs=None, claude=False):
     folder = pathlib.Path(base) / "bin"
     folder.mkdir()
     if python:
@@ -175,6 +175,8 @@ def path_folder(base, python=True, stubs=None):
         stub = folder / name
         stub.write_text(body, encoding="utf-8")
         stub.chmod(0o755)
+    if claude:
+        real_claude.linked_into(folder)
     return folder
 
 
@@ -248,7 +250,7 @@ class SurfaceProbesTest(unittest.TestCase):
         self.assert_lines_are_k1(FAMILY_LINES)
         with tempfile.TemporaryDirectory() as base:
             stubs = {**STUBS, "vmlab": vmlab_listing(BOTH_MACHINES)}
-            folder = path_folder(base, stubs=stubs)
+            folder = path_folder(base, stubs=stubs, claude=True)
             record_path = write_record(base, record_of(FAMILY_LINES))
             code, output = surface_probe(base, record_path, folder)
             self.assertEqual(code, 0, output)
@@ -361,9 +363,7 @@ class SurfaceProbesTest(unittest.TestCase):
             record_path = write_record(base, record_of(FAMILY_LINES))
             stopped_code, stopped_output = surface_probe(base, record_path, folder, "--unattended")
             stopped = read_record(record_path)
-            claude = folder / "claude"
-            claude.write_text(STUBS["claude"], encoding="utf-8")
-            claude.chmod(0o755)
+            real_claude.linked_into(folder)
             arguments = [script_path("surface_probe.py"), "--record", record_path, "--repo", base, "--unattended"]
             code, output = run(arguments, base, isolated_environment(pathlib.Path(base) / "home", folder))
             record = read_record(record_path)
@@ -380,7 +380,7 @@ class SurfaceProbesTest(unittest.TestCase):
         stop = {"phase": "ground", "reason": "the fault did not reproduce"}
         with tempfile.TemporaryDirectory() as base:
             stubs = {**STUBS, "vmlab": vmlab_listing(BOTH_MACHINES)}
-            folder = path_folder(base, stubs=stubs)
+            folder = path_folder(base, stubs=stubs, claude=True)
             record_path = write_record(base, {**record_of(FAMILY_LINES), "status": "stopped", "stop": stop})
             code, output = surface_probe(base, record_path, folder, "--unattended")
             record = read_record(record_path)

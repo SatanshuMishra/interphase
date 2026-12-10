@@ -7,12 +7,13 @@ import sys
 import tempfile
 import unittest
 
+import real_claude
+
 H11_FILE = "h11-interphase-record.schema.json"
 REFUSED = 2
 UNKNOWN_SEAM = "no-such-seam"
 UNKNOWN_SEAM_MESSAGE = "criterion 5.1 names unknown seam 'no-such-seam'"
 AMENDMENT_MESSAGE = "step 'build-a' has amendment that is not an integer of at least 1"
-CLAUDE_STUB = "#!/bin/sh\nexit 0\n"
 NOT_AN_ID_PROBE = {
     "check": "not-an-id",
     "probe": "command",
@@ -48,9 +49,7 @@ def path_folder(base):
     folder = base / "bin"
     folder.mkdir()
     (folder / "python3").symlink_to(sys.executable)
-    stub = folder / "claude"
-    stub.write_text(CLAUDE_STUB, encoding="utf-8")
-    stub.chmod(0o755)
+    real_claude.linked_into(folder)
     return folder
 
 
