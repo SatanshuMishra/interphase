@@ -1,7 +1,7 @@
 # spec-fixes-handed-over-defects: D10: a spec fixes a defect it finds in handed-over code instead of shipping it as a risk
 Status: active
-Updated: 2026-12-10T19:27:21.325Z
-Next ids: c4 D1 R1 S1
+Updated: 2026-12-10T20:05:57.413Z
+Next ids: c4 D2 R1 S1
 
 ## Goal
 
@@ -22,6 +22,8 @@ Not started.
 Finish interphase's spec docs/specs/handed-over-defects.md: fill section 3's baseline from /Users/Shared/pipeline-realclaude-2026-12/d10/RESULTS.md once the h5 and h6 baseline runs end, render, run the spec and items checks, dispatch the spec reviewer once, then hand off and run pipeline setup.
 
 ## Decisions in force
+
+- D1 hand-off: build the handed-over-defects spec through the full lane: Hand the spec to the drive now: build, review and ship as the full lane says, then prove criterion 5.4 with the population runs and 5.5 with the n09 scenario rerun, both loading the built branch through --plugin-dir.
 
 ## Open risks
 
