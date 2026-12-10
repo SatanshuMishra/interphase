@@ -1,6 +1,6 @@
 # spec-fixes-handed-over-defects: D10: a spec fixes a defect it finds in handed-over code instead of shipping it as a risk
 Status: active
-Updated: 2026-12-10T18:45:06.535Z
+Updated: 2026-12-10T19:27:21.325Z
 Next ids: c4 D1 R1 S1
 
 ## Goal
@@ -19,7 +19,7 @@ Not started.
 
 ## Next step
 
-Run the readiness gate, then invoke interphase with the D10 request, the owner's intent lines J1, J5 and J7 from /Users/Shared/pipeline-realclaude-2026-12/INTENT.md, and Work autonomously.
+Finish interphase's spec docs/specs/handed-over-defects.md: fill section 3's baseline from /Users/Shared/pipeline-realclaude-2026-12/d10/RESULTS.md once the h5 and h6 baseline runs end, render, run the spec and items checks, dispatch the spec reviewer once, then hand off and run pipeline setup.
 
 ## Decisions in force
 
