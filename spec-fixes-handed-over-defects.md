@@ -1,6 +1,6 @@
 # spec-fixes-handed-over-defects: D10: a spec fixes a defect it finds in handed-over code instead of shipping it as a risk
 Status: active
-Updated: 2026-12-10T20:08:47.029Z
+Updated: 2026-12-10T20:09:39.462Z
 Next ids: c4 D3 R1 S1
 
 ## Goal
@@ -19,7 +19,7 @@ Not started.
 
 ## Next step
 
-The drive entered build and runs it next.
+The drive entered review and runs it next.
 
 ## Decisions in force
 
