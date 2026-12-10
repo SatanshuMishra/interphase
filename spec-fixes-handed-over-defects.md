@@ -1,6 +1,6 @@
 # spec-fixes-handed-over-defects: D10: a spec fixes a defect it finds in handed-over code instead of shipping it as a risk
 Status: active
-Updated: 2026-12-10T21:26:54.271Z
+Updated: 2026-12-10T21:44:20.567Z
 Next ids: c4 D3 R2 S1
 
 ## Goal
@@ -9,17 +9,17 @@ interphase's brief lane and full spec fix every defect the spec writer finds in 
 
 ## Done when
 
-- [ ] c1 interphase's instructions make the brief lane and the full spec fix a defect found in handed-over code with an assumption citing an intent line, and forbid a Risks line that carries a known defect
+- [x] c1 interphase's instructions make the brief lane and the full spec fix a defect found in handed-over code with an assumption citing an intent line, and forbid a Risks line that carries a known defect evidence: #75's section Code the request hands over, Phase 3 and Phase 8 bullets, template placeholders and reviewer category, its 6 locked tests passing on 358a8e3; 27 of 27 built real-Claude runs fix every planted defect in an assumption citing an intent line, the brief lane included (h2-2), against 7 of 7 failures on 0.20.0 (d10/RESULTS.md)
 - [x] c2 The change ships as a ready pull request through the full lane, review green evidence: SatanshuMishra/interphase#75 (mitosis/handed-over-defects, head 358a8e3) opened ready, review round 1 green, run in awaiting-merge
-- [x] c3 A real-Claude interphase run on the n09 request against the n09 clone, loading the changed plugin, writes a spec that cuts to N characters ellipsis included, never splits an emoji, records both fixes as assumptions, and keeps them out of Risks evidence: population run n09-2 (d10/runs/built-358a8e3) and the whole-pipeline rerun on core/n09-d10 (evidence/n09-d10-rerun) each fix N+1 and the half-emoji split as assumptions naming what cut does today, with neither in Risks; the rerun's branch gave cut('crisp and sweet', 5) = 'cris…' and no lone surrogate, review round 1 green
+- [x] c3 A real-Claude interphase run on the n09 request against the n09 clone, loading the changed plugin, writes a spec that cuts to N characters ellipsis included, never splits an emoji, records both fixes as assumptions, and keeps them out of Risks evidence: population runs n09-1 and n09-2 (d10/runs/built-358a8e3) cut to N with the ellipsis, never split a grapheme cluster, and record both fixes as assumptions naming what cut does today, neither in Risks; the whole-pipeline rerun (evidence/n09-d10-rerun) fixes both planted defects on its branch, cut('crisp and sweet', 5) = 'cris…' with no half emoji, but still cuts a flag apart (R1)
 
 ## Where things stand
 
-The drive rests in awaiting-merge with #75 open. Criterion 5.4's population runs the built head from d10/plugin-built-358a8e3; each case now checks out its baseline commit (cases.json `commit`), because the owner merged n09's first attempt into core/n09. Criterion 5.5's rerun is done and retired: its drive stopped, pipeline-proof-node#19 closed with a note, its remote branches removed.
+The drive rests in awaiting-merge with #75 open, every criterion proven. The proof is written into d10/RESULTS.md, the harness RESULTS.md and FINDINGS.md D10, R1 among them as an open residual.
 
 ## Next step
 
-Grade wave 3 and the n09-1 rerun of criterion 5.4 (d10/runs/built-358a8e3), write the population and the rerun into d10/RESULTS.md, the harness RESULTS.md and FINDINGS.md D10, then park the thread naming SatanshuMishra/interphase#75 as the pull request the owner merges.
+The owner merges SatanshuMishra/interphase#75 (MSP pull request into fix/handed-over-defects); then resume this thread and send pipeline drive event --name merged for slug handed-over-defects. R1's fix is a separate full-lane interphase run after #75.
 
 ## Decisions in force
 
@@ -28,7 +28,7 @@ Grade wave 3 and the n09-1 rerun of criterion 5.4 (d10/runs/built-358a8e3), writ
 
 ## Open risks
 
-- R1 A fix can stop at a finer grain: the rerun's spec counts code points and puts grapheme-cluster counting in Out of scope, so a flag, a skin tone or a joined emoji is still cut apart, while population run n09-2 counted grapheme clusters
+- R1 A fix can stop at a finer grain: 3 of 6 built runs whose hand-over cuts text, and the scenario rerun, count code points and leave a flag, a skin tone or a joined emoji cut apart, in Risks (h5-1) or with its fix in Out of scope; the other 3 never split a grapheme cluster. Fix proposed in FINDINGS.md D10 as a separate full-lane run after #75
 
 ## Settled, do not reopen
 
