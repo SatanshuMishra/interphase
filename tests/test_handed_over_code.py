@@ -32,13 +32,16 @@ SECTION_LINES = [
     "- Run it in Phase 3 like any other fact, against the request's own words, the intent and the inputs "
     "a real path delivers.",
     "- A defect is a result of that code a user of the product would call wrong: a crash, wrong output a user sees, "
-    "or a result that breaks the request's own words or the intent.",
+    "or a result that breaks the request's own words or the intent. An input that reaches the code only because the "
+    "code the spec writes chooses to pass it is no path a user delivers, so a result on it is not a defect: write that "
+    "code so it never passes that input, and keep the hand-over as given.",
     "- Fix every defect you find in the spec. Keep what the hand-over settles that is not defective, such as its name, "
     "its signature and where it lives, and state the corrected behaviour with the reading the intent best supports. "
     "Never write an intent line, a decision or a criterion that binds the spec to the code as written.",
     "- Before the read-back of an attended run, put each defect in the next round, with the fix as the recommended "
     "answer. After it, and in an unattended run, write the fix to Assumptions as the section After the interview says, "
-    "naming the defect and what the code does today, so the owner can reject it.",
+    "one assumption per defect, each naming the defect and what the code does today, a defect the spec avoids by how "
+    "it calls the code included, so the owner can reject it.",
     "- Only the owner can accept a known defect, by an answer recorded in the decisions file. Never list one under "
     "Risks, put its fix in Out of scope, or write an assumption that keeps it.",
 ]
