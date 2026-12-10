@@ -1,6 +1,6 @@
 # spec-fixes-handed-over-defects: D10: a spec fixes a defect it finds in handed-over code instead of shipping it as a risk
 Status: active
-Updated: 2026-12-10T20:06:03.899Z
+Updated: 2026-12-10T20:06:05.218Z
 Next ids: c4 D2 R1 S1
 
 ## Goal
@@ -19,9 +19,7 @@ Not started.
 
 ## Next step
 
-Start the drive with pipeline drive start --repo /Users/satanshumishra/Documents/DevLabs/interphase --slug handed-over-defects and wait for it to rest; then run criterion 5.4's population with the built branch through --plugin-dir and criterion 5.5's n09 scenario rerun.
-
-Needs: D1.
+The drive entered lead and runs it next.
 
 ## Decisions in force
 
