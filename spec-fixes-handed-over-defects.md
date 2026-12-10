@@ -1,7 +1,7 @@
 # spec-fixes-handed-over-defects: D10: a spec fixes a defect it finds in handed-over code instead of shipping it as a risk
 Status: parked
-Updated: 2026-12-10T22:43:38.681Z
-Next ids: c4 D3 R2 S1
+Updated: 2026-12-10T22:43:38.954Z
+Next ids: c4 D4 R2 S1
 
 ## Goal
 
@@ -25,6 +25,7 @@ The drive entered review and runs it next.
 
 - D1 hand-off: build the handed-over-defects spec through the full lane: Hand the spec to the drive now: build, review and ship as the full lane says, then prove criterion 5.4 with the population runs and 5.5 with the n09 scenario rerun, both loading the built branch through --plugin-dir.
 - D2 lead: spec-check refused: retry: The spec now gives Step handed-over-rule the 0.21.0 version bump and changelog entry, so the planned release check that refused the spec now passes.
+- D3 lead: validate feature-lead: review: the lead reason stays in the run home for a review-loop failure
 
 ## Open risks
 
