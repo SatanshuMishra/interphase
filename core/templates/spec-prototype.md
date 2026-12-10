@@ -32,7 +32,7 @@ Date: {{date}}.
 
 ### Risks
 
-{{every repeated failure kind outcomes.py wrote to the record, then every other risk, or - None}}
+{{every repeated failure kind outcomes.py wrote to the record, then every other risk, or - None; never a defect known in code the spec ships}}
 
 ## 5. Test seams
 
