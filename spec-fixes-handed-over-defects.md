@@ -1,6 +1,6 @@
 # spec-fixes-handed-over-defects: D10: a spec fixes a defect it finds in handed-over code instead of shipping it as a risk
 Status: parked
-Updated: 2026-12-10T21:44:25.540Z
+Updated: 2026-12-10T21:44:56.709Z
 Next ids: c4 D3 R2 S1
 
 ## Goal
@@ -19,9 +19,7 @@ The drive rests in awaiting-merge with #75 open, every criterion proven. The pro
 
 ## Next step
 
-The owner merges SatanshuMishra/interphase#75 (the MSP pull request into fix/handed-over-defects); then resume this thread and send pipeline drive event --repo /Users/satanshumishra/Documents/DevLabs/interphase --slug handed-over-defects --name merged. R1's fix is a separate full-lane interphase run after #75.
-
-Needs: D1, R1.
+The drive entered post-merge and runs it next.
 
 ## Decisions in force
 
