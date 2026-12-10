@@ -1,6 +1,6 @@
 # spec-fixes-handed-over-defects: D10: a spec fixes a defect it finds in handed-over code instead of shipping it as a risk
 Status: parked
-Updated: 2026-12-10T23:26:28.833Z
+Updated: 2026-12-10T23:27:29.944Z
 Next ids: c4 D5 R2 S1
 
 ## Goal
@@ -19,7 +19,7 @@ The drive rests in awaiting-merge with #75 open, every criterion proven. The pro
 
 ## Next step
 
-The drive entered lead and runs it next.
+The drive parked at lead for the owner: the lead routed the same round verdicts to the validator again and nothing changed on the run's branches or in its run home since: lighthouse unproven on the FEATURE head ed4116cd6ffb3a558e77b5b182a46e01cc3dd86a: n09 scenario rerun through the whole pipeline ends without the planted defects; it resumes on pipeline drive event --name resume.
 
 ## Decisions in force
 
