@@ -1,7 +1,7 @@
 # spec-fixes-handed-over-defects: D10: a spec fixes a defect it finds in handed-over code instead of shipping it as a risk
 Status: parked
-Updated: 2026-12-14T16:18:34.772Z
-Next ids: c4 D6 R2 S1
+Updated: 2026-12-14T16:18:35.360Z
+Next ids: c4 D7 R2 S1
 
 ## Goal
 
@@ -28,6 +28,7 @@ The drive entered validate and runs it next.
 - D3 lead: validate feature-lead: review: the lead reason stays in the run home for a review-loop failure
 - D4 lead: integrate unproven: validate: The only unproven item is criterion 5.5, which the spec marks Unproven because only the owner can run it after the build, on their scratch repo and its GitHub remote. Nothing was changed, so the validator judges the outside-run proof.
 - D5 lead: integrate unproven: park: the lead routed the same round verdicts to the validator again and nothing changed on the run's branches or in its run home since: lighthouse unproven on the FEATURE head ed4116cd6ffb3a558e77b5b182a46e01cc3dd86a: n09 scenario rerun through the whole pipeline ends without the planted defects
+- D6 lead: integrate unproven: validate: Criterion 5.5 is a whole-pipeline run on the owner's GitHub remote, which the run cannot drive. The owner's own n09 rerun on the built interphase handed over a branch free of both planted defects. The path-named resolution has no validator verdict yet, so the validator judges it now.
 
 ## Open risks
 
