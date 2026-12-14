@@ -1,6 +1,6 @@
 # spec-fixes-handed-over-defects: D10: a spec fixes a defect it finds in handed-over code instead of shipping it as a risk
-Status: parked
-Updated: 2026-12-14T16:35:29.957Z
+Status: done
+Updated: 2026-12-14T22:44:02.022Z
 Next ids: c4 D7 R2 S1
 
 ## Goal
