@@ -91,7 +91,7 @@ class TemplatesTest(unittest.TestCase):
                 self.assertIn("### Assumptions", lines)
                 self.assertEqual(lines[lines.index("### Assumptions") + 4], "### Risks")
                 self.assertIn(
-                    "{{every repeated failure kind outcomes.py wrote to the record, then every other risk, or - None}}",
+                    "{{every repeated failure kind outcomes.py wrote to the record, then every other risk, or - None; never a defect known in code the spec ships}}",
                     lines,
                 )
                 self.assertIn("(relies on I<n>)", text)

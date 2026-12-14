@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.21.0
+
+- The questioning guide has a new section on code the request hands over: such code is evidence of what the user wants, interphase runs it while grounding, fixes every defect it finds in the spec, records each fix so the owner can reject it, and only the owner can accept a known defect.
+- Phase 3 of the shared phases now runs code the request hands over and fixes each defect it shows, and Phase 8 keeps a defect already known in code the spec ships out of Risks.
+- The Risks placeholder of the five spec templates says never to list a defect known in code the spec ships.
+- The spec reviewer has a new Known defect category, which reports a spec that keeps a known defect the owner has not accepted.
+
 ## 0.20.0
 
 - Each of interphase's five recording scripts, tree_guard.py, check_record.py, render_record.py, check_spec.py and check_items.py, records its own event as it exits, with its own exit code and the counts of the error and warning findings it printed, through the new scripts/metrics_record.py. A check that could not run records null counts, a run starts only when the guard snapshot exits 0, and recording never changes a script's exit code or output.

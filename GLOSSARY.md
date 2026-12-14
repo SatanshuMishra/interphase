@@ -92,3 +92,11 @@ _Avoid_: contract shape, hand-off schema
 **Vendored copy**:
 A byte-identical copy of a program schema or of the program's validator kept in this repository's contracts/ folder and never edited here.
 _Avoid_: local schema, fork
+
+**Handed-over code**:
+Code the request itself supplies for the work to use, such as a helper it says to use; interphase runs it like any other fact and treats it as evidence of what the user wants, never as a decision to keep its defects.
+_Avoid_: given code, provided snippet
+
+**Known defect**:
+A result of code the spec ships, handed-over code included, that a user of the product would call wrong and that the run has seen; the spec fixes it with an assumption the owner can reject, and only an owner's answer recorded in the decisions file can accept it.
+_Avoid_: accepted risk, known issue

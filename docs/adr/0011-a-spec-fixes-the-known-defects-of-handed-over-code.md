@@ -1,0 +1,5 @@
+# A spec fixes the known defects of handed-over code
+
+Status: accepted
+
+When a request hands over code, such as a helper it says to use, interphase runs it against the request's own words and the intent, and fixes every defect it finds in the spec: it keeps what the hand-over settles that works, such as its name, signature and place, states the corrected behaviour, and records the fix as an assumption the owner can reject. A known defect is never listed under Risks, put in Out of scope or kept by an assumption, because the reviewers that follow judge against the spec and read anything it keeps as intended; only an answer of the owner's recorded in the decisions file can accept one. We chose fixing over honouring the hand-over as written because an unattended run has no owner to accept a defect, and runs that read "use this helper" as binding shipped defects they had found. The rule is enforced by the instructions and the spec reviewer, not by a script, because whether a Risks line names a known defect is a judgement no text pattern decides.
