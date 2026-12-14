@@ -1,6 +1,6 @@
 # spec-fixes-handed-over-defects: D10: a spec fixes a defect it finds in handed-over code instead of shipping it as a risk
 Status: parked
-Updated: 2026-12-14T16:24:13.382Z
+Updated: 2026-12-14T16:35:04.010Z
 Next ids: c4 D7 R2 S1
 
 ## Goal
@@ -19,7 +19,7 @@ The drive rests in awaiting-merge with #75 open, every criterion proven. The pro
 
 ## Next step
 
-The drive entered awaiting-feature-merge: the feature pull request is ready to merge; it resumes on pipeline drive event --name feature-merged.
+The drive entered clean-up and runs it next.
 
 ## Decisions in force
 
