@@ -1,6 +1,6 @@
 # spec-fix-reruns-defect-inputs: D10 residual: a spec's fix of wrong output is rerun on the defect's inputs and their kind
 Status: active
-Updated: 2026-12-14T23:50:17.891Z
+Updated: 2026-12-14T23:52:18.437Z
 Next ids: c4 D1 R1 S1
 
 ## Goal
@@ -33,5 +33,5 @@ When the k7, k8 and b1 baseline runs finish (d10r/runs/baseline-0.21.0), grade t
 - Owner intent: /Users/Shared/pipeline-realclaude-2026-12/INTENT.md lines J1, J5, J7; interview waived by the owner's 'Go'
 - Prior proof harness: /Users/Shared/pipeline-realclaude-2026-12/d10 (RESULTS.md, runs, bin/d10_interphase_run.zsh)
 - Scenario: /Users/Shared/pipeline-realclaude-2026-12/scenarios.json id n09; clone /Users/Shared/pipeline-realclaude-2026-12/clones/n09/pipeline-proof-node
-- Residual proof harness: /Users/Shared/pipeline-realclaude-2026-12/d10r (cases.json with n09, h5 and held-out k1 to k6, runs/<label>/<case>-<attempt>), runner bin/d10r_interphase_run.zsh
+- Residual proof harness: /Users/Shared/pipeline-realclaude-2026-12/d10r (cases.json with n09, h5 and held-out k1 to k8 and b1, b1 on seed repo d10r/seed/pipeline-proof-python; runs/<label>/<case>-<attempt>), runner bin/d10r_interphase_run.zsh
 - interphase package (slug rerun-fix-on-defect-inputs, bug pathway, unattended): docs/specs/rerun-fix-on-defect-inputs.{md,decisions.md,record.json,repro.py} in the checkout; glossary term Defect's kind added to GLOSSARY.md
