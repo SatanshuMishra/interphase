@@ -1,6 +1,6 @@
 # spec-fixes-handed-over-defects: D10: a spec fixes a defect it finds in handed-over code instead of shipping it as a risk
 Status: parked
-Updated: 2026-12-14T16:16:42.585Z
+Updated: 2026-12-14T16:18:34.772Z
 Next ids: c4 D6 R2 S1
 
 ## Goal
@@ -19,7 +19,7 @@ The drive rests in awaiting-merge with #75 open, every criterion proven. The pro
 
 ## Next step
 
-The drive entered lead and runs it next.
+The drive entered validate and runs it next.
 
 ## Decisions in force
 
