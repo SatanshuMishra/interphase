@@ -1,6 +1,6 @@
 # spec-fix-reruns-defect-inputs: D10 residual: a spec's fix of wrong output is rerun on the defect's inputs and their kind
 Status: active
-Updated: 2026-12-14T23:01:23.330Z
+Updated: 2026-12-14T23:01:47.223Z
 Next ids: c4 D1 R1 S1
 
 ## Goal
@@ -15,7 +15,7 @@ interphase's spec runs the corrected behaviour of every fix it makes to wrong ou
 
 ## Where things stand
 
-Not started.
+interphase (bug pathway, unattended) is at Phase 8: record complete and feasible, spec drafted with a {{baseline}} marker; the 14 baseline runs on 0.21.0 are running in the background.
 
 ## Next step
 
