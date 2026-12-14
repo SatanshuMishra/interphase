@@ -1,6 +1,6 @@
 # spec-fix-reruns-defect-inputs: D10 residual: a spec's fix of wrong output is rerun on the defect's inputs and their kind
 Status: active
-Updated: 2026-12-14T23:01:47.223Z
+Updated: 2026-12-14T23:50:17.891Z
 Next ids: c4 D1 R1 S1
 
 ## Goal
@@ -15,11 +15,11 @@ interphase's spec runs the corrected behaviour of every fix it makes to wrong ou
 
 ## Where things stand
 
-interphase (bug pathway, unattended) is at Phase 8: record complete and feasible, spec drafted with a {{baseline}} marker; the 14 baseline runs on 0.21.0 are running in the background.
+interphase (bug pathway, unattended) is past its one spec review: all eight findings fixed (bug-pathway case b1, Node case k8, whole-pipeline n09 rerun as criterion 5.6, plural-aware leak test, k6 grading, Unchanged boundary, Step proof assumptions, decisions superseded); render and checks pass. Baseline on 0.21.0: the residual reproduces 6 of 6 where the defect's kind is characters of several code points (n09, h5, k3) and 0 of 6 elsewhere (k1, k2, k4); k5 and k6 pass; k7, k8 and b1 baselines running.
 
 ## Next step
 
-When the 14 baseline runs (bin/d10r_interphase_run.zsh, label baseline-0.21.0) finish, grade each spec against d10r/cases.json, replace the {{baseline}} marker in docs/specs/rerun-fix-on-defect-inputs.md with the results table, then render, check, review once and hand off (interphase phases 8 to 10).
+When the k7, k8 and b1 baseline runs finish (d10r/runs/baseline-0.21.0), grade them, add their rows to the spec's baseline table, render and check again, then hand off (interphase Phase 10) and go on to pipeline setup.
 
 ## Decisions in force
 
