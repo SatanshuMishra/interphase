@@ -1,7 +1,7 @@
 # spec-fix-reruns-defect-inputs: D10 residual: a spec's fix of wrong output is rerun on the defect's inputs and their kind
 Status: active
-Updated: 2026-12-14T23:52:18.437Z
-Next ids: c4 D1 R1 S1
+Updated: 2026-12-15T00:09:09.509Z
+Next ids: c4 D2 R1 S1
 
 ## Goal
 
@@ -22,6 +22,8 @@ interphase (bug pathway, unattended) is past its one spec review: all eight find
 When the k7, k8 and b1 baseline runs finish (d10r/runs/baseline-0.21.0), grade them, add their rows to the spec's baseline table, render and check again, then hand off (interphase Phase 10) and go on to pipeline setup.
 
 ## Decisions in force
+
+- D1 hand-off: build rerun-fix-on-defect-inputs through the full lane: Hand off now: pipeline setup with facts.json at ~/.mitosis/interphase/rerun-fix-on-defect-inputs/, drive start, then the 5.5 population and the 5.6 n09 pipeline rerun on the built branch before the owner merges.
 
 ## Open risks
 
