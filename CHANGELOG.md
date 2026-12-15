@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.22.0
+
+- The questioning guide has a new section, A fix of wrong output: a fix a spec states for wrong output, in code the request hands over or in code a bug spec repairs, is run in Phase 3 on the defect's kind, the inputs that showed the defect and every other input a user expects to be treated the same way but that is built differently underneath, beside an ordinary input. Each of those inputs is named in a row of the fix's criterion, and wrong output the fix still gives on one of them is the same defect, never a Risks line, an Out of scope line or an assumption that keeps it.
+- Phase 3 of the shared phases runs every fix of wrong output on the defect's kind, and Phase 8 keeps wrong output a fix still gives on the defect's kind out of Risks.
+- The Out of scope placeholder of the five spec templates says never to put the fix of a known defect there.
+- The spec reviewer's Known defect category covers wrong output a fix still gives on the defect's kind, and a new Defect's kind category reports a fix whose criterion names only the inputs that showed the defect.
+
 ## 0.21.0
 
 - The questioning guide has a new section on code the request hands over: such code is evidence of what the user wants, interphase runs it while grounding, fixes every defect it finds in the spec, records each fix so the owner can reject it, and only the owner can accept a known defect.
