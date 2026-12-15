@@ -1,7 +1,7 @@
 # spec-fix-reruns-defect-inputs: D10 residual: a spec's fix of wrong output is rerun on the defect's inputs and their kind
 Status: active
-Updated: 2026-12-15T00:26:28.235Z
-Next ids: c4 D2 R1 S1
+Updated: 2026-12-15T00:26:28.438Z
+Next ids: c4 D3 R1 S1
 
 ## Goal
 
@@ -24,6 +24,7 @@ The drive entered review and runs it next.
 ## Decisions in force
 
 - D1 hand-off: build rerun-fix-on-defect-inputs through the full lane: Hand off now: pipeline setup with facts.json at ~/.mitosis/interphase/rerun-fix-on-defect-inputs/, drive start, then the 5.5 population and the 5.6 n09 pipeline rerun on the built branch before the owner merges.
+- D2 lead: validate lead: review: the lead reason stays in the run home for a review-loop failure
 
 ## Open risks
 
