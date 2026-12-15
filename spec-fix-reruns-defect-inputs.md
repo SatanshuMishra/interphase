@@ -1,6 +1,6 @@
 # spec-fix-reruns-defect-inputs: D10 residual: a spec's fix of wrong output is rerun on the defect's inputs and their kind
 Status: active
-Updated: 2026-12-15T00:26:28.438Z
+Updated: 2026-12-15T00:29:12.757Z
 Next ids: c4 D3 R1 S1
 
 ## Goal
@@ -19,7 +19,7 @@ interphase handed off the spec (record status handed-off). Baseline on 0.21.0, 1
 
 ## Next step
 
-The drive entered review and runs it next.
+The drive entered validate and runs it next.
 
 ## Decisions in force
 
