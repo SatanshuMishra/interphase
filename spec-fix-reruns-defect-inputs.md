@@ -1,6 +1,6 @@
 # spec-fix-reruns-defect-inputs: D10 residual: a spec's fix of wrong output is rerun on the defect's inputs and their kind
 Status: active
-Updated: 2026-12-15T00:09:33.942Z
+Updated: 2026-12-15T00:09:40.765Z
 Next ids: c4 D2 R1 S1
 
 ## Goal
@@ -15,11 +15,11 @@ interphase's spec runs the corrected behaviour of every fix it makes to wrong ou
 
 ## Where things stand
 
-interphase handed off the spec (record status handed-off). Baseline on 0.21.0, 19 runs: the residual reproduces in 7 of 10 runs where the defect's kind is characters of several code points (n09 2/2, h5 2/2, k3 2/2, b1 1/2, k8 0/2) and 0 of 6 elsewhere (k1, k2, k4); controls k5, k6, k7 pass. facts.json is written; pipeline setup is next.
+interphase handed off the spec (record status handed-off). Baseline on 0.21.0, 19 runs: the residual reproduces in 7 of 10 runs where the defect's kind is characters of several code points (n09 2/2, h5 2/2, k3 2/2, b1 1/2, k8 0/2) and 0 of 6 elsewhere (k1, k2, k4); controls k5, k6, k7 pass. pipeline setup cut FEATURE branch fix/rerun-fix-on-defect-inputs and the drive holds the run.
 
 ## Next step
 
-The drive entered build and runs it next.
+When the background pipeline drive wait returns: on awaiting-merge, check out the built MSP branch, run the 5.5 population (three runs each for n09, h5, k1, k2, k3, k4, k8, b1; two each for k5, k6, k7) with bin/d10r_interphase_run.zsh and that checkout as PLUGIN_DIR, and the 5.6 n09 whole-pipeline rerun via bin/d10_scenario_run.zsh, then park the thread with the PR links.
 
 ## Decisions in force
 
