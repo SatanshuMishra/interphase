@@ -1,6 +1,6 @@
 # spec-fix-reruns-defect-inputs: D10 residual: a spec's fix of wrong output is rerun on the defect's inputs and their kind
 Status: active
-Updated: 2026-12-15T00:38:36.071Z
+Updated: 2026-12-15T00:58:21.392Z
 Next ids: c4 D3 R1 S1
 
 ## Goal
@@ -15,11 +15,11 @@ interphase's spec runs the corrected behaviour of every fix it makes to wrong ou
 
 ## Where things stand
 
-interphase handed off the spec (record status handed-off). Baseline on 0.21.0, 19 runs: the residual reproduces in 7 of 10 runs where the defect's kind is characters of several code points (n09 2/2, h5 2/2, k3 2/2, b1 1/2, k8 0/2) and 0 of 6 elsewhere (k1, k2, k4); controls k5, k6, k7 pass. The drive rests at awaiting-merge with SatanshuMishra/interphase#77 (mitosis/rerun-fix-on-defect-inputs into fix/rerun-fix-on-defect-inputs) ready, review green after round 2. Running on the built head 8670354: the 30-run population (5.5) and the n09 whole-pipeline rerun (5.6) on clone n09-d10r, branch core/n09-d10r cut from 325feb0.
+interphase handed off the spec (record status handed-off). Baseline on 0.21.0, 19 runs: the residual reproduces in 7 of 10 runs where the defect's kind is characters of several code points (n09 2/2, h5 2/2, k3 2/2, b1 1/2, k8 0/2) and 0 of 6 elsewhere (k1, k2, k4); controls k5, k6, k7 pass. The drive rests at awaiting-merge with SatanshuMishra/interphase#77 (mitosis/rerun-fix-on-defect-inputs into fix/rerun-fix-on-defect-inputs) ready, review green after round 2. The 30-run population (5.5) is running on the built head 8670354. The n09 whole-pipeline rerun (5.6) passed and is retired: brief lane, Intl.Segmenter grapheme cut, both planted defects fixed, no residual in Risks or Out of scope; pipeline-proof-node#22 (CI green on Node 20 and 22) closed with a note, its branches and core/n09-d10r removed from the remote.
 
 ## Next step
 
-When the built population (d10r/built.list, label built-0.22.0) and the n09 scenario rerun (evidence/n09-d10r-rerun) finish, grade each run, check the scenario branch for the cut on flags, skin tones, joined emoji and combining accents, retire the scenario run, write d10r/RESULTS.md, update FINDINGS.md D10, then park the thread with PR #77's link for the owner's merge.
+When the built population (d10r/built.list, label built-0.22.0) finishes, grade each run, write d10r/RESULTS.md with the baseline, the population and the n09 scenario rerun, update FINDINGS.md D10, tick c3, then park the thread with PR #77's link for the owner's merge.
 
 ## Decisions in force
 
