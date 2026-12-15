@@ -1,6 +1,6 @@
 # spec-fix-reruns-defect-inputs: D10 residual: a spec's fix of wrong output is rerun on the defect's inputs and their kind
 Status: active
-Updated: 2026-12-15T00:30:50.136Z
+Updated: 2026-12-15T00:32:18.415Z
 Next ids: c4 D3 R1 S1
 
 ## Goal
@@ -19,7 +19,7 @@ interphase handed off the spec (record status handed-off). Baseline on 0.21.0, 1
 
 ## Next step
 
-The drive entered ship and runs it next.
+The drive entered awaiting-merge; the drive watches the pull requests' CI and asks the owner to merge once every check passed; it resumes on pipeline drive event --name merged.
 
 ## Decisions in force
 
