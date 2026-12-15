@@ -1,6 +1,6 @@
 # spec-fix-reruns-defect-inputs: D10 residual: a spec's fix of wrong output is rerun on the defect's inputs and their kind
 Status: active
-Updated: 2026-12-15T00:09:09.509Z
+Updated: 2026-12-15T00:09:19.125Z
 Next ids: c4 D2 R1 S1
 
 ## Goal
@@ -15,11 +15,13 @@ interphase's spec runs the corrected behaviour of every fix it makes to wrong ou
 
 ## Where things stand
 
-interphase (bug pathway, unattended) is past its one spec review: all eight findings fixed (bug-pathway case b1, Node case k8, whole-pipeline n09 rerun as criterion 5.6, plural-aware leak test, k6 grading, Unchanged boundary, Step proof assumptions, decisions superseded); render and checks pass. Baseline on 0.21.0: the residual reproduces 6 of 6 where the defect's kind is characters of several code points (n09, h5, k3) and 0 of 6 elsewhere (k1, k2, k4); k5 and k6 pass; k7, k8 and b1 baselines running.
+interphase handed off the spec (record status handed-off). Baseline on 0.21.0, 19 runs: the residual reproduces in 7 of 10 runs where the defect's kind is characters of several code points (n09 2/2, h5 2/2, k3 2/2, b1 1/2, k8 0/2) and 0 of 6 elsewhere (k1, k2, k4); controls k5, k6, k7 pass. facts.json is written; pipeline setup is next.
 
 ## Next step
 
-When the k7, k8 and b1 baseline runs finish (d10r/runs/baseline-0.21.0), grade them, add their rows to the spec's baseline table, render and check again, then hand off (interphase Phase 10) and go on to pipeline setup.
+Run pipeline drive supervisor, then pipeline setup --repo /Users/satanshumishra/Documents/DevLabs/interphase --slug rerun-fix-on-defect-inputs --facts ~/.mitosis/interphase/rerun-fix-on-defect-inputs/facts.json, then pipeline drive start and one background pipeline drive wait.
+
+Needs: D1.
 
 ## Decisions in force
 
@@ -36,4 +38,5 @@ When the k7, k8 and b1 baseline runs finish (d10r/runs/baseline-0.21.0), grade t
 - Prior proof harness: /Users/Shared/pipeline-realclaude-2026-12/d10 (RESULTS.md, runs, bin/d10_interphase_run.zsh)
 - Scenario: /Users/Shared/pipeline-realclaude-2026-12/scenarios.json id n09; clone /Users/Shared/pipeline-realclaude-2026-12/clones/n09/pipeline-proof-node
 - Residual proof harness: /Users/Shared/pipeline-realclaude-2026-12/d10r (cases.json with n09, h5 and held-out k1 to k8 and b1, b1 on seed repo d10r/seed/pipeline-proof-python; runs/<label>/<case>-<attempt>), runner bin/d10r_interphase_run.zsh
-- interphase package (slug rerun-fix-on-defect-inputs, bug pathway, unattended): docs/specs/rerun-fix-on-defect-inputs.{md,decisions.md,record.json,repro.py} in the checkout; glossary term Defect's kind added to GLOSSARY.md
+- interphase package (slug rerun-fix-on-defect-inputs, bug pathway, unattended, handed off): docs/specs/rerun-fix-on-defect-inputs.{md,decisions.md,record.json,items.json,repro.py} in the checkout; glossary term Defect's kind added to GLOSSARY.md
+- Run home: ~/.mitosis/interphase/rerun-fix-on-defect-inputs/ (facts.json)
