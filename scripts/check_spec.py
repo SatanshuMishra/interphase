@@ -20,6 +20,9 @@ INTENT_SECTION = "intent"
 ASSUMPTIONS = "### Assumptions"
 UP_TO_LEVEL_THREE = re.compile(r"^#{1,3} ")
 INTENT_LINE = re.compile(r"^- (I\d+) \S")
+INTENT_SHAPE = re.compile(r"^- I\d+ [A-Z][^:]*: \S")
+INFERRED_OPENING = "(inferred"
+INFERRED_MARKER = " (inferred)"
 RELIES = re.compile(r"\brelies on (I\d+)\b", re.IGNORECASE)
 NONE_LINE = "- None"
 USAGE = "usage: check_spec.py --template TEMPLATE SPEC"
@@ -153,6 +156,47 @@ def missing_intent(lines, spec_headings):
     return (("error", intent[0], "line {}: intent has no line such as - I1 Goal: <goal>".format(intent[0])),)
 
 
+def intent_lines(lines, spec_headings):
+    boundaries = level_two_lines(lines)
+    return tuple(
+        (offset, line.rstrip(), match.group(1))
+        for line_number, heading in spec_headings
+        if heading_title(heading).lower() == INTENT_SECTION
+        for offset, line in enumerate(section_body(lines, line_number, boundaries), start=line_number + 1)
+        for match in (INTENT_LINE.match(line),)
+        if match
+    )
+
+
+def intent_line_faults(number, line, intent_id, seen):
+    inferred_openings = line.lower().count(INFERRED_OPENING)
+    return (
+        (("error", number, "line {}: intent line {} is not shaped - {} <Kind>: <text>".format(number, intent_id, intent_id)),)
+        * (not INTENT_SHAPE.match(line))
+        + (
+            (
+                "error",
+                number,
+                'line {}: intent line {} carries (inferred) other than as its last word; end it with " (inferred)" in the spec and the decisions file'.format(
+                    number, intent_id
+                ),
+            ),
+        )
+        * (inferred_openings > 0 and (inferred_openings > 1 or not line.endswith(INFERRED_MARKER)))
+        + (("error", number, "line {}: intent line {} repeats an earlier id".format(number, intent_id)),)
+        * (intent_id in seen)
+    )
+
+
+def intent_shape(lines, spec_headings):
+    found = intent_lines(lines, spec_headings)
+    return tuple(
+        fault
+        for position, (number, line, intent_id) in enumerate(found)
+        for fault in intent_line_faults(number, line, intent_id, frozenset(item[2] for item in found[:position]))
+    )
+
+
 def unknown_intent(lines, spec_headings):
     known = frozenset(intent_ids(lines, spec_headings))
     return tuple(
@@ -209,6 +253,7 @@ def check(template_text, spec_text):
         + empty_sections(spec_lines, spec_headings)
         + unnumbered_criteria(spec_lines, spec_headings)
         + missing_intent(spec_lines, spec_headings)
+        + intent_shape(spec_lines, spec_headings)
         + unknown_intent(spec_lines, spec_headings)
         + uncited_assumptions(spec_lines)
         + vague_words(spec_lines)

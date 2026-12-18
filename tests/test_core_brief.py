@@ -77,9 +77,9 @@ FILLED_BRIEF = (
     "Add a total row to the stock report, and list low-stock products by name as the stock report does.\n\n"
     + CHANGE
     + "## 2. Intent\n\n"
-    "- I1 Goal: the stock report shows the total quantity and the low-stock list reads alphabetically (inferred).\n"
-    "- I2 Why: the shop owner checks stock totals by hand today (inferred).\n"
-    "- I3 Success: the report's last row holds the sum and low-stock products appear A to Z (inferred).\n\n"
+    "- I1 Goal: the stock report shows the total quantity and the low-stock list reads alphabetically (inferred)\n"
+    "- I2 Why: the shop owner checks stock totals by hand today (inferred)\n"
+    "- I3 Success: the report's last row holds the sum and low-stock products appear A to Z (inferred)\n\n"
     "## 3. Evidence\n\n"
     "src/report.py line 4 sorts the stock report rows by name; the low-stock list at line 9 follows the same "
     "row pattern without the sort.\n\n"
