@@ -138,7 +138,7 @@ No Step, criterion or task waits for the user, asks the user anything or hands w
 
 A run that rule 14 of `${CLAUDE_PLUGIN_ROOT}/core/phases.md` makes unattended holds no interview: ask no question and seek no approval.
 
-- Write the `## Intent` section from the request and the project's context, ending each line `(inferred)`.
+- Write the `## Intent` section from the request and the project's context, ending each line with a space and `(inferred)` and nothing after it, such as `- I1 Goal: <goal> (inferred)`.
 - Settle every decision the way the section After the interview fills a gap, from the intent and the project's context.
 - Fill an owner input the request and the intent do not give the way the section After the interview fills a gap when it is a name or a choice; mark the criterion that needs an account, a credential or an approval nobody gave unproven with that reason, and let no Step wait for the user.
 - Never fall back to the lightest option. Research the established practice for that context: the standards for the capability itself, the laws and standards that govern the domain and the data the requested work touches, and what comparable products in that domain ship. Dispatch the `interphase:scout` agent for outside documentation.
