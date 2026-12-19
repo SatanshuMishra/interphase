@@ -54,8 +54,9 @@ RISKS_START = "- List every repeated failure kind"
 RISKS_BULLET = (
     "- List every repeated failure kind of the record's `outcomes` under Risks, then every other risk, or `- None` "
     "when there is none. A risk is something that might go wrong; a defect already known in code the spec ships, the "
-    "code the request hands over included, is never a risk: fix it as the section Code the request hands over of "
-    "`${CLAUDE_PLUGIN_ROOT}/core/questioning.md` says. The render script refuses a spec that leaves a repeated "
+    "code the request hands over included, is never a risk, and neither is wrong output a fix the spec states still "
+    "gives on the defect's kind: fix it as the sections Code the request hands over and A fix of wrong output of "
+    "`${CLAUDE_PLUGIN_ROOT}/core/questioning.md` say. The render script refuses a spec that leaves a repeated "
     "failure kind out of Risks."
 )
 OLD_PLACEHOLDER_TEXT = "every repeated failure kind outcomes.py wrote to the record, then every other risk, or - None}}"
@@ -66,8 +67,9 @@ PLACEHOLDER = (
 ASSUMPTION_START = "- Assumption:"
 KNOWN_DEFECT_LINE = (
     "- Known defect: a Risks line, an Out of scope line, an assumption, a decision or a criterion that keeps a defect "
-    "the spec or its evidence shows in code the spec ships, the code the request hands over included, when no answer "
-    "of the owner's in the decisions file accepts it."
+    "the spec or its evidence shows in code the spec ships, the code the request hands over included, or wrong output "
+    "a fix the spec states still gives on the defect's kind, when no answer of the owner's in the decisions file "
+    "accepts it."
 )
 
 
@@ -89,7 +91,7 @@ class HandedOverCodeTest(unittest.TestCase):
         self.assertGreater(start, lines.index("## Domain language"))
         end = start + len(SECTION_LINES)
         self.assertEqual(lines[start:end], SECTION_LINES)
-        self.assertEqual(lines[end : end + 2], ["", "## Test seams"])
+        self.assertEqual(lines[end : end + 2], ["", "## A fix of wrong output"])
         between = lines[lines.index("## Domain language") + 1 : start]
         self.assertEqual([line for line in between if line.startswith("## ")], [])
 

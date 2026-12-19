@@ -75,6 +75,14 @@ Code the request hands over, such as a helper it says to use, is evidence of wha
 - Before the read-back of an attended run, put each defect in the next round, with the fix as the recommended answer. After it, and in an unattended run, write the fix to Assumptions as the section After the interview says, one assumption per defect, each naming the defect and what the code does today, a defect the spec avoids by how it calls the code included, so the owner can reject it.
 - Only the owner can accept a known defect, by an answer recorded in the decisions file. Never list one under Risks, put its fix in Out of scope, or write an assumption that keeps it.
 
+## A fix of wrong output
+
+A fix the spec states for wrong output, in code the request hands over or in code a bug spec repairs, holds only when it is right on the defect's kind: the inputs that showed the defect, and every other input a real path delivers that a user expects to be treated the same way but that is built differently underneath.
+
+- Run the corrected behaviour in Phase 3 on each input of the defect's kind and on an ordinary input, outside the working tree, as Phase 3 runs any fact about outside software: the language or library call the fix relies on, given that input. Write each input and what the call gave into the decision that rests on it.
+- Name each input of the defect's kind in a row of the criterion that states the fix, with the output a user expects.
+- Wrong output the fix still gives on an input of the defect's kind is the same defect, whatever fixing it takes, a new dependency included: fix it with the rest of the defect, and never list it under Risks, put its fix in Out of scope, or write an assumption that keeps it. Only the owner can accept it, by an answer recorded in the decisions file.
+
 ## Test seams
 
 A seam is the public interface a test observes behaviour at, without reaching inside. Agree the seams before any acceptance criterion is written against them.

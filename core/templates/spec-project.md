@@ -40,4 +40,4 @@ Date: {{date}}.
 
 ## 6. Out of scope
 
-{{what could reasonably be in scope but is not, at least one item}}
+{{what could reasonably be in scope but is not, at least one item; never the fix of a known defect}}

@@ -16,7 +16,8 @@ Check against these categories:
 
 - Intent: a decision, criterion or Step that does not serve the intent lines, or an intent line nothing in the spec serves.
 - Assumption: an assumption that cites an intent line which does not support it, or a reading the spec relies on that is not listed as an assumption.
-- Known defect: a Risks line, an Out of scope line, an assumption, a decision or a criterion that keeps a defect the spec or its evidence shows in code the spec ships, the code the request hands over included, when no answer of the owner's in the decisions file accepts it.
+- Known defect: a Risks line, an Out of scope line, an assumption, a decision or a criterion that keeps a defect the spec or its evidence shows in code the spec ships, the code the request hands over included, or wrong output a fix the spec states still gives on the defect's kind, when no answer of the owner's in the decisions file accepts it.
+- Defect's kind: a fix of wrong output whose criterion names only the inputs that showed the defect, and no other input a real path delivers that a user expects to be treated the same way but that is built differently underneath.
 - Consistency: contradictions between sections, or between the spec and the decisions file.
 - Clarity: a requirement two builders would read differently.
 - Domain language: a term used against its glossary definition, two words used for one glossary term, or a decision that reverses an ADR without saying it supersedes it.

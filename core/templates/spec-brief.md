@@ -40,4 +40,4 @@ Date: {{date}}.
 
 ## 6. Out of scope
 
-{{the Unchanged statements, and anything else the request could reasonably be read to include}}
+{{the Unchanged statements, and anything else the request could reasonably be read to include; never the fix of a known defect}}
