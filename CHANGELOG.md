@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.23.0
+
+- A full-lane request is interviewed whenever a person is present, even when it says to work autonomously; that instruction now means working without stopping once the read-back is approved. Only `HARNESS_UNATTENDED=1` or the line `Lane: standard.`, which the pipeline's run skill adds for its standard lane, makes a run unattended, and an unattended run ends each intent line it infers with a space and `(inferred)`.
+- check_spec reports an intent line with no capitalised kind, an `(inferred)` marker anywhere but as its last word, or a repeated id, so the pipeline can read the inferred marker reliably.
+
 ## 0.22.0
 
 - The questioning guide has a new section, A fix of wrong output: a fix a spec states for wrong output, in code the request hands over or in code a bug spec repairs, is run in Phase 3 on the defect's kind, the inputs that showed the defect and every other input a user expects to be treated the same way but that is built differently underneath, beside an ordinary input. Each of those inputs is named in a row of the fix's criterion, and wrong output the fix still gives on one of them is the same defect, never a Risks line, an Out of scope line or an assumption that keeps it.
