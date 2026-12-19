@@ -40,4 +40,4 @@ Date: {{date}}.
 
 ## 6. Out of scope
 
-{{what is out of scope, including anything the mockup shows that will not be built}}
+{{what is out of scope, including anything the mockup shows that will not be built; never the fix of a known defect}}

@@ -100,3 +100,7 @@ _Avoid_: given code, provided snippet
 **Known defect**:
 A result of code the spec ships, handed-over code included, that a user of the product would call wrong and that the run has seen; the spec fixes it with an assumption the owner can reject, and only an owner's answer recorded in the decisions file can accept it.
 _Avoid_: accepted risk, known issue
+
+**Defect's kind**:
+The inputs that showed a defect and every other input a real path delivers that a user expects to be treated the same way but that is built differently underneath; a fix of wrong output holds only when it is right on all of them.
+_Avoid_: edge cases, corner cases, similar inputs
