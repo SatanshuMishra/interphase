@@ -149,6 +149,8 @@ class ReadmeTest(unittest.TestCase):
         use = section("## Use")
         self.assertIn("work autonomously", use)
         self.assertIn("it holds no interview", use)
+        self.assertIn("Telling interphase to work autonomously never skips the interview", use)
+        self.assertNotIn("When you tell interphase to work autonomously, or", use)
         self.assertIn("resolves each ambiguity from that intent and the usual practice for that context", use)
         self.assertIn("names the intent line it relied on", use)
         self.assertIn("numbered plain-text rounds", use)

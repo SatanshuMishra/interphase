@@ -145,7 +145,7 @@ class QuestioningTest(unittest.TestCase):
         body = section("## Unattended runs")
         for phrase in (
             "A run that rule 14 of `${CLAUDE_PLUGIN_ROOT}/core/phases.md` makes unattended holds no interview: ask no question and seek no approval.",
-            "Write the `## Intent` section from the request and the project's context, ending each line `(inferred)`.",
+            "Write the `## Intent` section from the request and the project's context, ending each line with a space and `(inferred)` and nothing after it, such as `- I1 Goal: <goal> (inferred)`.",
             "Never fall back to the lightest option.",
             "`interphase:scout`",
             "List the threats that practice expects for what is at stake in the requested work, and require a defence for each in the layers that practice uses at those stakes",

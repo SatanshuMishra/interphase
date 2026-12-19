@@ -217,7 +217,7 @@ class IntentSpecTest(SpecFixture, unittest.TestCase):
         self.assertEqual(lines, ["error: line 7: intent has no line such as - I1 Goal: <goal>"])
 
     def test_intent_line_shapes(self):
-        accepted = ("- I1 Goal: totals", "- I12 Constraint: cents", "- I3 x")
+        accepted = ("- I1 Goal: totals", "- I12 Constraint: cents", "- I4 Goal (J1): totals")
         rejected = ("-I1 Goal: totals", "* I1 Goal: totals", "- i1 Goal: totals", "- Goal: totals", "  - I1 Goal: totals")
         for line in accepted:
             with self.subTest(line=line):
@@ -229,6 +229,35 @@ class IntentSpecTest(SpecFixture, unittest.TestCase):
                 self.assertEqual(
                     self.checked(spec), (1, ["error: line 3: intent has no line such as - I1 Goal: <goal>"])
                 )
+
+    def test_intent_line_without_a_kind_is_not_shaped(self):
+        for line in ("- I3 x", "- I3 goal: totals", "- I3 Goal totals", "- I3 Goal:", "- I3 Goal:  "):
+            with self.subTest(line=line):
+                spec = "# Spec\n\n## 2. Intent\n\n" + line + "\n"
+                self.assertEqual(
+                    self.checked(spec), (1, ["error: line 5: intent line I3 is not shaped - I3 <Kind>: <text>"])
+                )
+
+    def test_inferred_marker_is_only_the_last_word(self):
+        self.assertEqual(self.checked("# Spec\n\n## 2. Intent\n\n- I1 Goal: totals (inferred)\n"), (0, []))
+        message = (
+            'error: line 5: intent line I1 carries (inferred) other than as its last word; '
+            'end it with " (inferred)" in the spec and the decisions file'
+        )
+        for line in (
+            "- I1 Goal: totals (inferred).",
+            "- I1 Goal: (inferred) totals",
+            "- I1 Goal: totals (Inferred)",
+            "- I1 Goal: totals (inferred) (inferred)",
+            "- I1 Goal: totals(inferred)",
+        ):
+            with self.subTest(line=line):
+                spec = "# Spec\n\n## 2. Intent\n\n" + line + "\n"
+                self.assertEqual(self.checked(spec), (1, [message]))
+
+    def test_intent_ids_are_unique(self):
+        spec = "# Spec\n\n## 2. Intent\n\n- I1 Goal: totals\n- I2 Why: cents\n- I1 Success: sums match\n"
+        self.assertEqual(self.checked(spec), (1, ["error: line 7: intent line I1 repeats an earlier id"]))
 
     def test_intent_line_outside_the_intent_section_does_not_count(self):
         spec = "# Spec\n\n## 1. Problem\n\n- I1 Goal: totals.\n\n## 2. Intent\n\nCorrect totals.\n"
