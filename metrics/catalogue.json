@@ -1,7 +1,7 @@
 {
   "format": 1,
   "plugin": "interphase",
-  "purpose": "interphase turns a request into an approved, testable spec and buildable Steps: it interviews the person until the intent is shared, writes the spec and its Steps, checks and reviews them, and hands them off with the repository unchanged.",
+  "purpose": "interphase turns a request into an approved, testable spec and buildable Steps: it interviews the person until the intent is shared, writes the spec and its Steps, checks them, and hands them off with the repository unchanged.",
   "objectives": [
     {
       "id": "approved-spec",
@@ -59,12 +59,10 @@
       ]
     },
     {
-      "id": "review-and-checks",
-      "text": "interphase's checks and its spec review find few errors in its drafts, and none remain at hand-off.",
+      "id": "checks",
+      "text": "interphase's checks find few errors in its drafts, and none remain at hand-off.",
       "measured_by": [
         "summary.checks",
-        "summary.review_issues",
-        "summary.review_approved",
         "event.spec.checked.errors",
         "event.items.checked.errors"
       ]
@@ -372,7 +370,7 @@
       }
     },
     "agent.dispatched": {
-      "description": "The run dispatched one of interphase's own agents, the scout or the spec reviewer.",
+      "description": "The run dispatched interphase's own agent, the scout.",
       "writer": "the interphase metrics hook",
       "readers": [
         "the owner auditing interphase",
@@ -388,9 +386,9 @@
           "description": "The dispatched agent's type.",
           "measured_from": "The agent type named in the dispatching tool call.",
           "unit": "none",
-          "includes": "Dispatches of interphase's scout and spec reviewer.",
+          "includes": "Dispatches of interphase's scout.",
           "excludes": "Every other agent type.",
-          "reading": "Names which of interphase's agents was dispatched.",
+          "reading": "Names the interphase agent that was dispatched.",
           "readers": [
             "the owner auditing interphase",
             "the interphase:metrics skill",
@@ -398,8 +396,7 @@
           ],
           "question": "Which agent was dispatched?",
           "values": [
-            "interphase:scout",
-            "interphase:spec-reviewer"
+            "interphase:scout"
           ]
         },
         "agent_id": {
@@ -676,7 +673,7 @@
     }
   },
   "summary": {
-    "description": "One line per run, rebuilt after every event: what the run produced, how its interview, checks and review went, where its time went and what its own messages cost.",
+    "description": "One line per run, rebuilt after every event: what the run produced, how its interview and checks went, where its time went and what its own messages cost.",
     "fields": {
       "slug": {
         "type": "string",
@@ -1280,7 +1277,7 @@
               "measured_from": "The event's name.",
               "unit": "none",
               "includes": "The four checks.",
-              "excludes": "The guard verify and the review.",
+              "excludes": "The guard verify.",
               "reading": "Names the check.",
               "readers": [
                 "the owner auditing interphase",
@@ -1357,36 +1354,6 @@
             }
           }
         }
-      },
-      "review_approved": {
-        "type": "boolean",
-        "description": "Whether the spec reviewer approved the spec.",
-        "measured_from": "The verdict line of the last dispatched spec reviewer's own reply, read from its transcript: its approved.",
-        "unit": "none",
-        "includes": "The last dispatched spec reviewer's verdict.",
-        "excludes": "Earlier reviews and the reply's prose.",
-        "reading": "true means approved; false means not approved. Null means no reviewer was dispatched or its verdict line was missing or malformed; null is never zero.",
-        "readers": [
-          "the owner auditing interphase",
-          "the interphase:metrics skill",
-          "a query across plugins"
-        ],
-        "question": "Did the spec pass its review?"
-      },
-      "review_issues": {
-        "type": "integer",
-        "description": "The number of issues the spec reviewer raised.",
-        "measured_from": "The verdict line of the last dispatched spec reviewer's own reply, read from its transcript: its issues.",
-        "unit": "count",
-        "includes": "The issue count of the last dispatched spec reviewer's verdict.",
-        "excludes": "Earlier reviews and the reply's prose.",
-        "reading": "Higher means the review found more issues; 0 means none. Null means no reviewer was dispatched or its verdict line was missing or malformed; null is never zero.",
-        "readers": [
-          "the owner auditing interphase",
-          "the interphase:metrics skill",
-          "a query across plugins"
-        ],
-        "question": "How many issues did the review find?"
       },
       "usd": {
         "type": "number",
@@ -1766,9 +1733,9 @@
       "sql": "SELECT intent, sum(\"count\") AS \"count\" FROM (SELECT unnest(assumptions_by_intent, recursive := true) FROM summaries WHERE plugin = 'interphase') GROUP BY intent ORDER BY \"count\" DESC, intent"
     },
     {
-      "name": "checks_and_review",
-      "question": "For each run and check, how many times did the check run, with how many errors on its first and last run, and what did the spec review find?",
-      "sql": "SELECT run, review_approved, review_issues, \"check\", runs, first_errors, last_errors FROM (SELECT run, ts, review_approved, review_issues, unnest(checks, recursive := true) FROM summaries WHERE plugin = 'interphase') ORDER BY ts DESC, run, \"check\""
+      "name": "checks",
+      "question": "For each run and check, how many times did the check run, with how many errors on its first and last run?",
+      "sql": "SELECT run, \"check\", runs, first_errors, last_errors FROM (SELECT run, ts, unnest(checks, recursive := true) FROM summaries WHERE plugin = 'interphase') ORDER BY ts DESC, run, \"check\""
     },
     {
       "name": "spend_by_model",

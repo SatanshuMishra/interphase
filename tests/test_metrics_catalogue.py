@@ -48,8 +48,6 @@ SUMMARY_FIELDS = (
     "assumptions",
     "assumptions_by_intent",
     "checks",
-    "review_approved",
-    "review_issues",
     "usd",
     "prices_date",
     "tokens",

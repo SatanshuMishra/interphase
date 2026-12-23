@@ -24,7 +24,7 @@ START = datetime.datetime(2026, 10, 20, 10, 0, 0, tzinfo=datetime.timezone.utc)
 SLOW_BUILD_MESSAGES = 300000
 SNAPSHOT = ("tree_guard.py", "snapshot", "--repo", ".", "--owned", "docs/specs/feat-a.", "--out", "docs/specs/feat-a.guard.json")
 CHECK_RECORD = ("check_record.py", "docs/specs/feat-a.record.json")
-REVIEWER = "interphase:spec-reviewer"
+SCOUT = "interphase:scout"
 
 Sandbox = collections.namedtuple("Sandbox", ("repo", "home", "store"))
 
@@ -736,7 +736,7 @@ class SummaryDescribedTest(unittest.TestCase):
         write_spec_file(sandbox, "feat-a.decisions.md", "## Intent\n\n- I1 Goal: a\n\n## Decisions\n\n- one\n")
         write_transcript(main_transcript(sandbox, "s-1"), [assistant(at(30), tokens=usage(10, 10))])
         agent_transcript(sandbox, "s-1", "r1", [
-            assistant(at(500), tokens=usage(10, 10), message_id="msg_review", content=[{"type": "text", "text": '{"approved": true, "issues": 0}'}]),
+            assistant(at(500), tokens=usage(10, 10), message_id="msg_scout"),
         ])
         checked = {"exit": 0, "errors": 0, "warnings": 0}
         line = built(self, sandbox, run_of("feat-a"), [
@@ -747,7 +747,7 @@ class SummaryDescribedTest(unittest.TestCase):
             event(240, "spec.rendered", {"exit": 0, "amendment": None}),
             event(300, "spec.checked", checked),
             event(360, "items.checked", dict(checked, amendment=False)),
-            event(420, "agent.dispatched", {"agent": REVIEWER, "agent_id": "r1", "matched": "session"}),
+            event(420, "agent.dispatched", {"agent": SCOUT, "agent_id": "r1", "matched": "session"}),
             event(600, "run.handoff", {"exit": 0, "errors": 0, "clean": True}),
         ])
         with open(CATALOGUE, encoding="utf-8") as handle:

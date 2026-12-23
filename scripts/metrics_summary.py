@@ -3,7 +3,6 @@ import datetime
 import fcntl
 import functools
 import importlib.util
-import json
 import os
 import pathlib
 import re
@@ -26,9 +25,7 @@ CLOSING_CHECKS = ("spec.checked", "items.checked")
 HANDOFF = "run.handoff"
 STATUSES = {True: "handed-off", False: "guard-difference"}
 DISPATCHED = "agent.dispatched"
-REVIEWER = "interphase:spec-reviewer"
 READ_BACK = "readback.asked"
-VERDICT_KEYS = frozenset(("approved", "issues"))
 SAFE_NAME = re.compile(r"[A-Za-z0-9_-]+")
 MAIN_SESSION = "main session"
 SYNTHETIC = "<synthetic>"
@@ -284,56 +281,6 @@ def dispatched_agents(home, events):
     )
 
 
-def message_text(record):
-    message = record.get("message")
-    content = message.get("content") if isinstance(message, dict) else None
-    if isinstance(content, str):
-        return (content,)
-    return tuple(part.get("text") for part in parts(record) if part.get("type") == "text" and isinstance(part.get("text"), str))
-
-
-def message_id(record):
-    message = record.get("message")
-    return message.get("id") if isinstance(message, dict) else None
-
-
-def last_assistant_text(path):
-    replies = tuple(record for record in FILES.json_lines(path) if record.get("type") == "assistant")
-    if not replies:
-        return None
-    last = message_id(replies[-1])
-    pieces = (
-        tuple(piece for record in replies if message_id(record) == last for piece in message_text(record))
-        if last is not None else message_text(replies[-1])
-    )
-    text = "\n".join(pieces)
-    return text if text.strip() else None
-
-
-def verdict(text):
-    lines = tuple(line.strip() for line in (text or "").splitlines() if line.strip())
-    if not lines:
-        return None
-    try:
-        value = json.loads(lines[-1])
-    except ValueError:
-        return None
-    if not isinstance(value, dict) or frozenset(value) != VERDICT_KEYS:
-        return None
-    approved = value["approved"]
-    issues = value["issues"]
-    valid_issues = isinstance(issues, int) and not isinstance(issues, bool) and issues >= 0
-    return (approved, issues) if isinstance(approved, bool) and valid_issues else None
-
-
-def review_figures(home, events):
-    reviewers = tuple(dispatch for dispatch in named(events, DISPATCHED) if dispatch.get("agent") == REVIEWER)
-    paths = agent_transcripts(home, reviewers[-1]) if reviewers else ()
-    found = verdict(last_assistant_text(paths[-1])) if paths else None
-    approved, issues = found if found is not None else (None, None)
-    return {"approved": approved, "issues": issues}
-
-
 def parts(record):
     message = record.get("message")
     content = message.get("content") if isinstance(message, dict) else None
@@ -505,7 +452,6 @@ def summary(repo, slug, events, home, prices):
     timed = time_figures(events)
     readback = readback_figures(events)
     spend = spend_figures(home, sessions, events, span, prices)
-    review = review_figures(home, events)
     interview = round_figures(record)
     return {
         "slug": slug,
@@ -539,8 +485,6 @@ def summary(repo, slug, events, home, prices):
         "assumptions": spec["assumptions"],
         "assumptions_by_intent": spec["assumptions_by_intent"],
         "checks": check_figures(events),
-        "review_approved": review["approved"],
-        "review_issues": review["issues"],
         "usd": spend["usd"],
         "prices_date": spend["prices_date"],
         "tokens": spend["tokens"],

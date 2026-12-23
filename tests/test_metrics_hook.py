@@ -110,8 +110,8 @@ def agent(sandbox, subagent_type, response, session="s-1"):
     )
 
 
-def reviewer(sandbox, session="s-1"):
-    return agent(sandbox, "interphase:spec-reviewer", {"status": "completed", "agentId": "d4e5", "content": []}, session)
+def scout(sandbox, session="s-1"):
+    return agent(sandbox, "interphase:scout", {"status": "completed", "agentId": "d4e5", "content": []}, session)
 
 
 def event_folder(sandbox):
@@ -274,7 +274,7 @@ class NothingWrittenTest(unittest.TestCase):
             sandbox = make_sandbox(self)
             seed_run(sandbox, events, owner)
             before = event_state(sandbox)
-            for payload in (read_back(sandbox), reviewer(sandbox)):
+            for payload in (read_back(sandbox), scout(sandbox)):
                 with self.subTest(case=label, tool=payload["tool_name"]):
                     result = run_hook(sandbox, payload)
                     self.assertEqual(result.returncode, 0)
@@ -282,7 +282,7 @@ class NothingWrittenTest(unittest.TestCase):
 
     def test_session_without_any_run_writes_nothing(self):
         sandbox = make_sandbox(self)
-        result = run_hook(sandbox, reviewer(sandbox))
+        result = run_hook(sandbox, scout(sandbox))
         self.assertEqual(result.returncode, 0)
         self.assertEqual(store_files(sandbox), [])
 
@@ -290,7 +290,7 @@ class NothingWrittenTest(unittest.TestCase):
         sandbox = make_sandbox(self)
         open_run(sandbox)
         before = event_state(sandbox)
-        for subagent_type in ("general-purpose", "interphase:other", None):
+        for subagent_type in ("general-purpose", "interphase:other", "interphase:spec-reviewer", None):
             with self.subTest(agent=subagent_type):
                 result = run_hook(sandbox, agent(sandbox, subagent_type, {"status": "completed", "agentId": "x1"}))
                 self.assertEqual(result.returncode, 0)
@@ -304,7 +304,7 @@ class UnwritableStoreTest(unittest.TestCase):
         before = run.read_bytes()
         os.chmod(str(run), stat.S_IRUSR)
         self.addCleanup(os.chmod, str(run), stat.S_IRUSR | stat.S_IWUSR)
-        result = run_hook(sandbox, reviewer(sandbox))
+        result = run_hook(sandbox, scout(sandbox))
         self.assertEqual(result.returncode, 0)
         self.assertEqual(result.stdout, "")
         self.assertTrue(result.stderr.startswith("metrics not written: "), result.stderr)
@@ -317,7 +317,7 @@ class DescribedFieldsTest(unittest.TestCase):
         run = open_run(sandbox)
         payloads = (
             read_back(sandbox, "Approve"),
-            reviewer(sandbox),
+            scout(sandbox),
             agent(sandbox, "interphase:scout", {"status": "completed"}),
         )
         for payload in payloads:

@@ -1,0 +1,9 @@
+# A spec is intent, decisions, a done list and failure inputs
+
+Status: accepted
+
+A spec holds the recorded intent, the decisions, a done list and up to five likely failure inputs. A check of the done list is one criterion with one acceptance line and one named test, a table-driven one when it covers several inputs, and each builder Step's task states the checks it makes pass and the failure inputs. A part, the Steps that share one msp, usually holds 5 to 20 checks; a larger part, or a list under 5, draws a warning the read-back shows the owner and is never refused, because a numeric cap cannot suit work whose subject can be anything: 51 of 183 recorded specs held more than 20 criteria. No agent reviews the spec: the scripts that already check the record, the spec and the items file show that each check names a test and can run, and the owner approves the read-back.
+
+We chose this over a spec that restated each check in tables, user stories and every task, reviewed by an agent. The median recorded spec ran to 7,880 words and the largest to 33,320. The reviewer approved 5 of about 99 runs with a recorded verdict, the review phase took a median of 443 seconds, and the reviewer wrote about 26 percent of those runs' output tokens. The record, items, acceptance-line and locked-list formats did not change, because other plugins hold copies of them and refuse a key they do not know.
+
+This supersedes ADR-0009 whole. It supersedes the text ADR-0005 gives the check author's task: the task now names each locked test and the Step whose task says what the test is given and expects. It supersedes the sentence of ADR-0011 that the spec reviewer enforces the known-defect rule: the instructions carry it, and the reviewers of the build judge a kept defect as if the line that keeps it were absent.

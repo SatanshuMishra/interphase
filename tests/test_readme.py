@@ -120,7 +120,7 @@ class ReadmeTest(unittest.TestCase):
         self.assertIn("pass rate", text)
         for key in ("varies", "cases", "runs", "pass_rate"):
             self.assertIn("`" + key + "`", text)
-        self.assertIn("Runs cell", text)
+        self.assertIn("after the test's name in the spec and in the Step's task", text)
 
     def test_readme_states_the_programming_guarantee(self):
         text = read_readme()
@@ -144,7 +144,7 @@ class ReadmeTest(unittest.TestCase):
         self.assertIn("brief lane", does)
         self.assertIn("all six conditions hold", does)
         self.assertIn("one Step per item", does)
-        self.assertIn("one short read-back to approve and no reviewer agent", does)
+        self.assertIn("one short read-back to approve.", does)
         self.assertIn("switches to the full pathway", does)
         use = section("## Use")
         self.assertIn("work autonomously", use)
@@ -170,8 +170,9 @@ class ReadmeTest(unittest.TestCase):
             "It opens with your intent (the goal, why you want it, and what success looks like)",
             "It asks only what the code, the docs and your earlier decisions cannot answer, and only when a different answer would change what gets built.",
             "any gap it finds later is filled with a reasoned guess from your recorded intent, listed as an assumption.",
-            "Every spec has the same six sections: the problem, your intent, user stories (for a bug, the reproduction and cause; for a brief, the evidence), the decisions, the agreed test seams with the acceptance tests at each, and what is out of scope.",
-            "Only behaviour that is security-sensitive or exists to refuse something gets a full table of input cases.",
+            "Every spec has the same six sections: the problem, your intent, Likely failure inputs (at most five inputs that no check tests, each with what the product must do; for a bug, the reproduction and cause, which end with them; for a brief, the evidence), the decisions, the agreed test seams with the done list at each, and what is out of scope.",
+            "A full spec holds 5 to 20 checks for each part",
+            "A check for behaviour that is security-sensitive or exists to refuse something is one table-driven test whose row names every class of input.",
             "`GLOSSARY.md`",
             "`docs/adr/`",
             "A spec is disposable once its change merges",
@@ -180,6 +181,18 @@ class ReadmeTest(unittest.TestCase):
         self.assertNotIn("Review bar", text)
         headings = tuple(line for line in text.splitlines() if line.startswith("## "))
         self.assertEqual(headings, SECTION_HEADINGS)
+
+    def test_readme_describes_the_done_list_and_no_reviewer(self):
+        text = read_readme()
+        self.assertIn("Likely failure inputs", text)
+        self.assertIn("5 to 20", text)
+        self.assertNotIn("user stories", text)
+        self.assertNotIn("reviewer", text)
+        record = pathlib.Path(__file__).resolve().parents[1] / "docs" / "adr" / (
+            "0012-a-spec-is-intent-decisions-a-done-list-and-failure-inputs.md"
+        )
+        self.assertTrue(record.is_file())
+        self.assertIn("0009", record.read_text(encoding="utf-8"))
 
     def test_readme_documents_the_project_pathway(self):
         text = read_readme()
@@ -242,7 +255,7 @@ class ReadmeTest(unittest.TestCase):
     def test_readme_puts_population_in_the_table(self):
         section = self.check_output_section()
         self.assertIn(
-            "A criterion marked `varies` (input, output or measured) must give each of its tests `cases`, `runs` (at least 2) and `pass_rate`. The render script writes them into the row's Runs cell.",
+            "A criterion marked `varies` (input, output or measured) must give each of its tests `cases`, `runs` (at least 2) and `pass_rate`. The render script writes them after the test's name in the spec and in the Step's task.",
             section.split("\n\n"),
         )
         self.assertNotIn("Population line", section)
@@ -253,7 +266,7 @@ class ReadmeTest(unittest.TestCase):
         self.assertEqual(len(starts), 1)
         self.assertEqual(
             paragraphs[starts[0] + 1],
-            "A criterion for security-sensitive behaviour, or for behaviour that exists to refuse something, is a case table: its `case_table` is `security` or `refusal`, its `domains` list the classes of each input the code tells apart, and each of its tests is one row with `given`, `expect` and the classes it `covers`. Any other criterion is a few rows with no domains. The checker reports a class no row covers, domains on a criterion with no `case_table`, and a `case_table` with no domains.",
+            "A criterion for security-sensitive behaviour, or for behaviour that exists to refuse something, is a case table: its `case_table` is `security` or `refusal`, its `domains` list the classes of each input the code tells apart, and its one row is a table-driven test with `given`, `expect` and, under `covers`, every one of those classes. The checker reports a class the row does not cover, domains on a criterion with no `case_table`, and a `case_table` with no domains.",
         )
 
     def test_readme_explains_the_intent_checks(self):

@@ -11,11 +11,12 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SUMMARY = ROOT / "scripts" / "metrics_summary.py"
+CATALOGUE = ROOT / "metrics" / "catalogue.json"
 INHERITED_OUT = ("CLAUDE_CODE_SESSION_ID", "CLAUDE_PLUGIN_ROOT", "INTERPHASE_PLUGIN_ROOT", "PLUGIN_METRICS_DIR", "PLUGIN_METRICS_PARENT")
 TIMESTAMP_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 RUN = "feat-a.20261020T100000Z"
 MODEL = "claude-opus-5-5"
-REVIEWER = "interphase:spec-reviewer"
+SCOUT = "interphase:scout"
 
 Sandbox = collections.namedtuple("Sandbox", ("repo", "home", "store"))
 
@@ -123,10 +124,6 @@ def dispatched(at, agent, agent_id):
     return at, "agent.dispatched", {"agent": agent, "agent_id": agent_id, "matched": "session"}
 
 
-def reviewer_reply(sandbox, agent_id, text):
-    write_transcript(agent_path(sandbox, agent_id), [assistant(moment(10, 41), "msg-" + agent_id, text)])
-
-
 def run_summary(repo, home, store):
     environment = dict(quiet_environment(home), PLUGIN_METRICS_DIR=str(store), CLAUDE_CODE_SESSION_ID="s-1")
     return subprocess.run(
@@ -155,10 +152,6 @@ def summarised(test, sandbox, extra):
     return json.loads(target.read_text(encoding="utf-8").splitlines()[0])
 
 
-def verdict_of(line):
-    return line["review_approved"], line["review_issues"]
-
-
 class SpendTest(unittest.TestCase):
     def test_dispatched_agent_is_counted_whole(self):
         sandbox = make_sandbox(self)
@@ -166,8 +159,8 @@ class SpendTest(unittest.TestCase):
             assistant(moment(10, 41), "msg-a1-1"),
             assistant(moment(12, 0), "msg-a1-2"),
         ])
-        line = summarised(self, sandbox, [dispatched(moment(10, 40), REVIEWER, "a1")])
-        rows = [row for row in line["models"] if row["agent"] == REVIEWER]
+        line = summarised(self, sandbox, [dispatched(moment(10, 40), SCOUT, "a1")])
+        rows = [row for row in line["models"] if row["agent"] == SCOUT]
         self.assertEqual([row["messages"] for row in rows], [2])
         self.assertIsInstance(line["usd"], (int, float))
         self.assertNotIsInstance(line["usd"], bool)
@@ -186,49 +179,18 @@ class SpendTest(unittest.TestCase):
         self.assertIsNone(line["usd"])
 
 
-class ReviewVerdictTest(unittest.TestCase):
-    def test_issues_found_verdict_is_read(self):
+class NoReviewFiguresTest(unittest.TestCase):
+    def test_a_run_summary_holds_no_review_field(self):
         sandbox = make_sandbox(self)
-        reviewer_reply(sandbox, "r1", '- Section 4: a\n- Step b: c\n{"approved": false, "issues": 2}')
-        line = summarised(self, sandbox, [dispatched(moment(10, 40), REVIEWER, "r1")])
-        self.assertEqual(verdict_of(line), (False, 2))
-        self.assertIs(line["review_approved"], False)
-
-    def test_later_reviewer_wins_and_malformed_is_null(self):
-        sandbox = make_sandbox(self)
-        events = [dispatched(moment(10, 40), REVIEWER, "r1"), dispatched(moment(10, 50), REVIEWER, "r2")]
-        reviewer_reply(sandbox, "r1", 'Findings\n{"approved": false, "issues": 2}')
-        reviewer_reply(sandbox, "r2", 'No findings\n{"approved": true, "issues": 0}')
-        first = summarised(self, sandbox, events)
-        reviewer_reply(sandbox, "r2", "**Status: Approved**")
-        second = summarised(self, sandbox, events)
-        self.assertIs(first["review_approved"], True)
-        self.assertEqual(first["review_issues"], 0)
-        self.assertEqual(verdict_of(second), (None, None))
-
-    def test_other_shapes_and_an_unanswered_reviewer_are_null(self):
-        sandbox = make_sandbox(self)
-        events = [
-            dispatched(moment(10, 40), REVIEWER, "r1"),
-            (moment(10, 45), "review.done", {"approved": True, "issues": 0}),
-        ]
-        replies = {
-            "extra key": 'Findings\n{"approved": false, "issues": 2, "note": "x"}',
-            "approved not a boolean": 'Findings\n{"approved": "true", "issues": 1}',
-            "issues a boolean": 'Findings\n{"approved": true, "issues": true}',
-        }
-        for name, text in replies.items():
-            with self.subTest(reply=name):
-                reviewer_reply(sandbox, "r1", text)
-                self.assertEqual(verdict_of(summarised(self, sandbox, events)), (None, None))
-        with self.subTest(reply="no assistant text"):
-            write_transcript(agent_path(sandbox, "r1"), [{
-                "type": "user",
-                "uuid": "u-prompt",
-                "timestamp": transcript_stamp(moment(10, 40)),
-                "message": {"role": "user", "content": "review the spec"},
-            }])
-            self.assertEqual(verdict_of(summarised(self, sandbox, events)), (None, None))
+        write_transcript(agent_path(sandbox, "a1"), [
+            assistant(moment(10, 41), "msg-a1", 'Findings\n{"approved": true, "issues": 0}'),
+        ])
+        line = summarised(self, sandbox, [dispatched(moment(10, 40), SCOUT, "a1")])
+        catalogue = CATALOGUE.read_text(encoding="utf-8")
+        for field in ("review_approved", "review_issues"):
+            with self.subTest(field=field):
+                self.assertNotIn(field, line)
+                self.assertNotIn(field, catalogue)
 
 
 class ReadBackFiguresTest(unittest.TestCase):

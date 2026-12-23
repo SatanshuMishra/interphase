@@ -16,13 +16,13 @@ SKILL = ROOT / "skills" / "metrics" / "SKILL.md"
 INHERITED_OUT = ("CLAUDE_CODE_SESSION_ID", "CLAUDE_PLUGIN_ROOT", "PLUGIN_METRICS_DIR", "PLUGIN_METRICS_PARENT", "AI_AGENT", "INTERPHASE_PLUGIN_ROOT")
 SQL_BLOCK = re.compile(r"```sql\n(.*?)\n```", re.DOTALL)
 TIMESTAMP_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
-QUERY_NAMES = ["runs_overview", "phase_time", "interview", "assumptions_by_intent", "checks_and_review", "spend_by_model", "amendments"]
+QUERY_NAMES = ["runs_overview", "phase_time", "interview", "assumptions_by_intent", "checks", "spend_by_model", "amendments"]
 EXPECTED_COLUMNS = {
     "runs_overview": ("run", "status", "lead_seconds", "usd"),
     "phase_time": ("phase", "seconds"),
     "interview": ("run", "rounds", "questions", "changed"),
     "assumptions_by_intent": ("intent", "count"),
-    "checks_and_review": ("run", "review_issues", "check"),
+    "checks": ("run", "check", "first_errors"),
     "spend_by_model": ("model", "usd"),
     "amendments": ("slug", "amendments"),
 }
@@ -114,7 +114,7 @@ def write_transcripts(base):
         assistant("msg-second", SECOND_START + datetime.timedelta(seconds=30)),
     ])
     write_transcript(folder / "s-1" / "subagents" / "agent-r1.jsonl", [
-        assistant("msg-review", FIRST_START + datetime.timedelta(seconds=700), '- Section 4: a\n{"approved": false, "issues": 1}'),
+        assistant("msg-scout", FIRST_START + datetime.timedelta(seconds=700)),
     ])
 
 
@@ -157,7 +157,7 @@ def build_store(test):
         (360, "spec.rendered", {"exit": 0, "amendment": None}),
         (420, "spec.checked", CHECKED),
         (480, "items.checked", dict(CHECKED, amendment=False)),
-        (540, "agent.dispatched", {"agent": "interphase:spec-reviewer", "agent_id": "r1", "matched": "session"}),
+        (540, "agent.dispatched", {"agent": "interphase:scout", "agent_id": "r1", "matched": "session"}),
         (900, "run.handoff", {"exit": 0, "errors": 0, "clean": True}),
     ])
     write_run(base, SECOND_RUN, SECOND_START, [
