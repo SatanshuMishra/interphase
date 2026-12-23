@@ -80,7 +80,7 @@ Code the request hands over, such as a helper it says to use, is evidence of wha
 A fix the spec states for wrong output, in code the request hands over or in code a bug spec repairs, holds only when it is right on the defect's kind: the inputs that showed the defect, and every other input a real path delivers that a user expects to be treated the same way but that is built differently underneath.
 
 - Run the corrected behaviour in Phase 3 on each input of the defect's kind and on an ordinary input, outside the working tree, as Phase 3 runs any fact about outside software: the language or library call the fix relies on, given that input. Write each input and what the call gave into the decision that rests on it.
-- Name each input of the defect's kind in a row of the criterion that states the fix, with the output a user expects.
+- Name each input of the defect's kind in the `given` of the check that states the fix, with the output a user expects in its `expect`, never in a row of its own.
 - Wrong output the fix still gives on an input of the defect's kind is the same defect, whatever fixing it takes, a new dependency included: fix it with the rest of the defect, and never list it under Risks, put its fix in Out of scope, or write an assumption that keeps it. Only the owner can accept it, by an answer recorded in the decisions file.
 
 ## Test seams
@@ -134,7 +134,7 @@ The interview ends when the frontier is empty: every branch of the tree visited 
 
 ## After the interview
 
-Once the user approves the read-back, ask nothing more and never stop for an answer. Every gap a later phase finds, in writing the spec, designing a Step or fixing a review finding, is filled with a well-reasoned guess:
+Once the user approves the read-back, ask nothing more and never stop for an answer. Every gap a later phase finds, in writing the spec or designing a Step, is filled with a well-reasoned guess:
 
 - Take the reading the intent best supports, together with the project's context: who the product serves, what is at stake and the domain.
 - Write it to the spec's Assumptions as one line ending `(relies on I<n>)`, naming the intent line it relied on, such as `- Exports include archived tasks, because the user wants a full backup (relies on I1).`

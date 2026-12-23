@@ -24,6 +24,10 @@ Date: {{date}}.
 
 {{every other place with the same fault, with path and line, or None}}
 
+### Likely failure inputs
+
+{{up to five inputs a user is likely to hit that no check tests, each as: - F<n> <input>: <what the product must do>, or - None}}
+
 ## 4. Decisions
 
 {{the fix boundary as three statements: Current: WHEN <condition> THEN the system <wrong behaviour>. Expected: WHEN <condition> THE SYSTEM SHALL <right behaviour>. Unchanged: WHEN <other condition> THE SYSTEM SHALL CONTINUE TO <behaviour that already works>.}}

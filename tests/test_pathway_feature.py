@@ -37,6 +37,8 @@ class PathwayFeatureTest(unittest.TestCase):
         self.assertIn("Design the Steps during the interview", steps_body)
         acceptance_body = "\n".join(sections["## Acceptance"])
         self.assertIn("Number each criterion under the Test seams section, such as `5.1`, and place it at an agreed seam.", acceptance_body)
+        self.assertIn("- Write one check for each behaviour the user would notice missing.", acceptance_body)
+        self.assertNotIn("Given, When, Then", acceptance_body)
 
     def test_feature_pathway_never_asks_for_an_example_to_copy(self):
         for path in (PLAYBOOK, TEMPLATE):

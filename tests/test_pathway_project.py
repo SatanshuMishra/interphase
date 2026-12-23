@@ -104,7 +104,7 @@ class PathwayProjectTest(unittest.TestCase):
     def test_project_acceptance_covers_the_foundations_and_variation(self):
         acceptance = "\n".join(sections_by_heading(read_lines(PLAYBOOK))["## Acceptance"])
         for needle in (
-            "Given, When, Then",
+            "Give the foundations acceptance lines for the build and for CI.",
             "WHEN <event>, THE SYSTEM SHALL <response>",
             "pass or fail with no judgement call",
             "Number each criterion under the Test seams section, such as `5.1`, and place it at an agreed seam.",

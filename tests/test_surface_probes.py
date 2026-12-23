@@ -36,28 +36,28 @@ CLI_LINE = {
     "pass": "the test passes",
 }
 BROWSER_LINE = {
-    "id": "C1.2",
+    "id": "C2.1",
     "kind": "exact",
     "surface": {"family": "browser", "target": "chromium"},
     "command": "playwright test tests/e2e/total.spec.ts",
     "pass": "the page shows the total",
 }
 MOBILE_LINE = {
-    "id": "C1.3",
+    "id": "C3.1",
     "kind": "exact",
     "surface": {"family": "mobile", "target": "android"},
     "command": "vmlab run android tests/phone_total.yaml",
     "pass": "the phone shows the total",
 }
 DESKTOP_LINE = {
-    "id": "C1.4",
+    "id": "C4.1",
     "kind": "exact",
     "surface": {"family": "desktop", "target": "macos"},
     "command": "vmlab run macos tests/desktop_total.yaml",
     "pass": "the window shows the total",
 }
 AGENT_LINE = {
-    "id": "C1.5",
+    "id": "C5.1",
     "kind": "judged",
     "surface": {"family": "agent", "target": "claude"},
     "command": "claude -p 'Summarise the report'",
@@ -68,14 +68,14 @@ AGENT_LINE = {
 FAMILY_LINES = (CLI_LINE, BROWSER_LINE, MOBILE_LINE, DESKTOP_LINE, AGENT_LINE)
 EXPECTED_PROBES = (
     ("C1.1", "command", "python3"),
-    ("C1.2", "command", "playwright"),
-    ("C1.2", "playwright", "playwright"),
-    ("C1.3", "command", "vmlab"),
-    ("C1.3", "vmlab", "android"),
-    ("C1.4", "command", "vmlab"),
-    ("C1.4", "vmlab", "macos"),
-    ("C1.5", "command", "claude"),
-    ("C1.5", "claude", "claude"),
+    ("C2.1", "command", "playwright"),
+    ("C2.1", "playwright", "playwright"),
+    ("C3.1", "command", "vmlab"),
+    ("C3.1", "vmlab", "android"),
+    ("C4.1", "command", "vmlab"),
+    ("C4.1", "vmlab", "macos"),
+    ("C5.1", "command", "claude"),
+    ("C5.1", "claude", "claude"),
 )
 PROBE_KEYS = {"check", "probe", "target", "status", "detail"}
 OUTCOMES = {"store": "/var/empty/trajectories.jsonl", "entries": 0, "repeated": []}
@@ -118,6 +118,10 @@ def row(line, position):
     }
 
 
+def criterion_number(line):
+    return "5." + line["id"][1:].partition(".")[0]
+
+
 def record_of(lines, extra_criteria=(), extra_seams=()):
     return json.loads(
         json.dumps(
@@ -126,20 +130,22 @@ def record_of(lines, extra_criteria=(), extra_seams=()):
                 "seams": [RUNNABLE_SEAM] + list(extra_seams),
                 "criteria": [
                     {
-                        "number": "5.1",
-                        "title": "The total shows on every surface",
-                        "text": "WHEN the app computes a total, THE SYSTEM SHALL show it on every surface.",
+                        "number": criterion_number(line),
+                        "title": "The total shows on the %s surface" % line["surface"]["family"],
+                        "text": "WHEN the app computes a total, THE SYSTEM SHALL show it on this surface.",
                         "seam": "script-cli",
-                        "acceptance": list(lines),
-                        "tests": [row(line, position) for position, line in enumerate(lines)],
+                        "acceptance": [line],
+                        "tests": [row(line, position)],
                     }
+                    for position, line in enumerate(lines)
                 ]
                 + list(extra_criteria),
                 "steps": [
                     {
                         "name": "build-surface",
                         "files": ["scripts/drive.py"],
-                        "criteria": ["5.1"] + [criterion["number"] for criterion in extra_criteria],
+                        "criteria": [criterion_number(line) for line in lines]
+                        + [criterion["number"] for criterion in extra_criteria],
                         "task": "Show the total on every surface.",
                     }
                 ],
@@ -286,7 +292,11 @@ class SurfaceProbesTest(unittest.TestCase):
         self.assertEqual(complete_code, 1, complete_output)
         errors = error_lines(complete_output)
         for check, name, _ in missing:
-            phrase = "criterion 5.1 sits at a seam the builder runs, but the %s probe of %s failed" % (name, check)
+            phrase = "criterion %s sits at a seam the builder runs, but the %s probe of %s failed" % (
+                criterion_number({"id": check}),
+                name,
+                check,
+            )
             self.assertNotEqual([line for line in errors if phrase in line], [], complete_output)
 
     def test_an_unattended_failed_probe_stops_the_run(self):
@@ -322,7 +332,7 @@ class SurfaceProbesTest(unittest.TestCase):
         self.assertEqual(code, 1, output)
         self.assertEqual(record.get("status"), "stopped", output)
         reason = record.get("stop", {}).get("reason", "")
-        self.assertIn("C1.5", reason)
+        self.assertIn("C5.1", reason)
         self.assertIn("claude", reason)
         self.assertEqual(render_code, 1, render_output)
         self.assertEqual(spec_after, template)

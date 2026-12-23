@@ -93,18 +93,28 @@ class CorePhasesTest(unittest.TestCase):
         for heading in ("## Phase 8: Write the spec and the Steps", "## Phase 9: Review", "## Phase 10: Hand off"):
             self.assertNotIn("approval", phase_body(heading).lower(), heading)
 
-    def test_phases_review_each_spec_once_and_fix_real_findings_once(self):
+    def test_phase_9_runs_both_checks_and_goes_straight_to_the_hand_off(self):
         review = bullets(phase_body("## Phase 9: Review"))
-        dispatch = tuple(line for line in review if line.startswith("- Dispatch the `interphase:spec-reviewer` agent once"))
-        self.assertEqual(len(dispatch), 1)
-        for phrase in (
-            "Fix once each issue it reports, using your judgement: an issue that the intent or a recorded decision already settles is not one to fix.",
-            "Fill any gap a fix opens as the section After the interview says.",
-            "Never dispatch the reviewer twice in one run.",
-            "say whether the run is unattended",
-        ):
-            self.assertIn(phrase, dispatch[0])
-        self.assertIn("- Ask nothing. Go straight to Phase 10 in the same turn.", review)
+        self.assertEqual(len([line for line in review if "scripts/check_spec.py" in line]), 1)
+        self.assertEqual(len([line for line in review if "scripts/check_items.py" in line]), 1)
+        self.assertEqual(
+            review[-2:],
+            (
+                "- Fix every error. Read every warning and fix the ones that are real.",
+                "- Ask nothing. Go straight to Phase 10 in the same turn.",
+            ),
+        )
+
+    def test_no_phase_dispatches_a_spec_reviewer(self):
+        self.assertFalse((repo_root() / "agents" / "spec-reviewer.md").exists())
+        naming = [
+            path.relative_to(repo_root()).as_posix()
+            for folder in ("core", "skills", "agents")
+            for path in sorted((repo_root() / folder).rglob("*"))
+            if path.is_file() and "spec-reviewer" in path.read_text(encoding="utf-8")
+        ]
+        self.assertEqual(naming, [])
+        self.assertFalse([line for line in bullets(phase_body("## Phase 9: Review")) if line.startswith("- Dispatch")])
 
     def test_rule_13_keeps_each_round(self):
         rule = next(line for line in read_phases().splitlines() if line.startswith("13. "))
@@ -131,7 +141,7 @@ class CorePhasesTest(unittest.TestCase):
     def test_phases_design_steps_before_the_read_back(self):
         design = phase_body("## Phase 6: Design the Steps")
         self.assertIn(
-            "every acceptance criterion at a seam the builder runs has acceptance lines and a Step whose test implements each line",
+            "every acceptance criterion at a seam the builder runs has its acceptance line and a Step whose test implements it",
             design,
         )
         self.assertIn(
@@ -143,11 +153,36 @@ class CorePhasesTest(unittest.TestCase):
             phase_body("## Phase 8: Write the spec and the Steps"),
         )
 
+    def test_phase_four_writes_one_check_per_criterion(self):
+        interview = phase_body("## Phase 4: Interview")
+        self.assertIn(
+            "When a requirement is settled, write it to the record as one done-list check: a criterion with its seam, one acceptance line and one test row naming the test file, the test, what it is given, what it expects and the owning Step. A check that covers several inputs is one table-driven test, never several rows.",
+            interview,
+        )
+        for phrase in (
+            "A full spec's done list holds 5 to 20 checks for each part",
+            "`check_record.py` warns about a part past twenty and refuses none",
+            "Never add a check to reach five.",
+        ):
+            self.assertIn(phrase, interview)
+        self.assertNotIn("Give a criterion a few rows", interview)
+        self.assertIn(
+            "- Write up to five likely failure inputs under the template's heading for them, each as `- F<n> <input>: <what the product must do>`: inputs the pre-mortem, the grounding or the record's repeated failure kinds point at and no check tests, such as an empty list, a clock change or a second click. Write `- None` when there is none. The brief template has no such heading, because a brief names none.",
+            bullets(phase_body("## Phase 8: Write the spec and the Steps")),
+        )
+
+    def test_the_read_back_shows_the_size_warnings(self):
+        read_back = bullets(phase_body("## Phase 7: Read back"))
+        self.assertIn(
+            "- Show beside that output each warning the complete check of phase 6 printed about the size of the done list, word for word. It asks nothing and holds back no approval.",
+            read_back,
+        )
+
     def test_rows_implement_acceptance_lines_held_in_the_locked_list(self):
         interview = phase_body("## Phase 4: Interview")
-        self.assertIn("line k of criterion 5.m has the id `C<m>.<k>`", interview)
+        self.assertIn("the line of criterion 5.m has the id `C<m>.1`", interview)
         self.assertIn(
-            "Name in each test row's `check` the acceptance line it implements, and add the row's test file to the "
+            "Name in the test row's `check` the acceptance line it implements, and add the row's test file to the "
             "record's `locked` list. The owning Step lists the files it changes but never a locked test file.",
             interview,
         )
@@ -179,9 +214,6 @@ class CorePhasesTest(unittest.TestCase):
             ground,
         )
         self.assertIn("Read the glossary and the ADRs in the area the request touches", ground)
-        review_body = phase_body("## Phase 9: Review")
-        self.assertIn("the decisions path", review_body)
-        self.assertIn("the path of `${CLAUDE_PLUGIN_ROOT}/core/practices.md`", review_body)
 
     def test_a_stop_has_a_way_back(self):
         design = phase_body("## Phase 6: Design the Steps")
@@ -253,7 +285,8 @@ class CorePhasesTest(unittest.TestCase):
             "- Write each criterion for a varying behaviour with its kind and its population, following `${CLAUDE_PLUGIN_ROOT}/core/variation.md`.",
             body,
         )
-        self.assertNotIn("gives_way", read_phases().replace("remove its `where`, `facts` and `gives_way`", ""))
+        self.assertIn("and give the criterion one row whose `covers` names every class.", body)
+        self.assertNotIn("gives_way", read_phases())
 
     def test_challenge_closes_every_case_table(self):
         body = phase_body("## Phase 5: Challenge")
@@ -292,24 +325,25 @@ class CorePhasesTest(unittest.TestCase):
             "- When the request names a spec in the spec folder and asks to add a case to it, fix a gap in it or correct one of its rows, follow the section Amend a spec instead of the phases below, whatever its record's `status`.",
         )
 
-    def test_amend_section_follows_hand_off_and_migrates_earlier_records(self):
+    def test_amend_section_follows_hand_off_and_leaves_earlier_records_alone(self):
         lines = read_phases().splitlines()
         level_two = tuple(line for line in lines if line.startswith("## "))
         position = level_two.index("## Phase 10: Hand off")
         self.assertEqual(level_two[position + 1], "## Amend a spec")
         amend = phase_body("## Amend a spec")
         for phrase in (
-            "turn each entry of `environments` into a seam",
-            "remove `facts`, `environments`, `reviews` and `open_issues` from the record",
-            "rename its `Acceptance criteria` heading to `Test seams`, keeping its number",
+            "A record where a criterion holds more than one acceptance line or test row was written by an earlier release and is not amended: start a new spec for the missed case and name the old one in its Problem section.",
+            "Correct the `given` and `expect` of the check a missed case belongs to",
+            "Add a check only for a behaviour no check states, and keep its part within the size phase 4 gives.",
             "Fill every gap from the intent as the section After the interview says",
             "--amendment <n>",
             "report the amendment items file in place of the items file",
             "set the record's `status` to `in-progress` and remove its `stop`",
-            "Change a row that is wrong by correcting it and setting its `step` to the amendment's Step",
+            "Change a row that is wrong or gains a missed case by correcting it and setting its `step` to the amendment's Step",
             "Withdraw a row by deleting it",
         ):
             self.assertIn(phrase, amend)
+        self.assertNotIn("environments", amend)
         self.assertNotIn("approval", amend)
         self.assertNotIn("handed-off spec", read_phases())
 

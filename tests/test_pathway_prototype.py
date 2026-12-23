@@ -97,7 +97,12 @@ class PrototypePathwayTest(unittest.TestCase):
     def test_prototype_comparison_expects_the_correction(self):
         lines = PLAYBOOK.read_text(encoding="utf-8").splitlines()
         acceptance = "\n".join(section_body(lines, "## Acceptance"))
-        self.assertIn("compared with the mockup", acceptance)
+        self.assertIn(
+            "The check compares a screenshot of the screen, rendered on its own in each of those states, with the "
+            "mockup",
+            acceptance,
+        )
+        self.assertNotIn("one check per screen state", acceptance)
         self.assertIn("expects the corrected behaviour where the build corrects a standard violation", acceptance)
 
 

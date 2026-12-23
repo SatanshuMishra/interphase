@@ -25,6 +25,9 @@ INFERRED_OPENING = "(inferred"
 INFERRED_MARKER = " (inferred)"
 RELIES = re.compile(r"\brelies on (I\d+)\b", re.IGNORECASE)
 NONE_LINE = "- None"
+FAILURE_INPUT = re.compile(r"^- F(\d+)\b")
+FAILURE_INPUT_SHAPE = re.compile(r"^- F\d+ \S.*?: \S")
+MOST_FAILURE_INPUTS = 5
 USAGE = "usage: check_spec.py --template TEMPLATE SPEC"
 CHECKED = "spec.checked"
 CANNOT_RUN = 2
@@ -226,6 +229,59 @@ def uncited_assumptions(lines):
     )
 
 
+def seam_section_lines(lines):
+    boundaries = level_two_lines(lines)
+    return frozenset(
+        number
+        for start, _ in seam_sections(numbered_headings(lines))
+        for number, _ in enumerate(section_body(lines, start, boundaries), start=start + 1)
+    )
+
+
+def failure_input_lines(lines):
+    rendered = seam_section_lines(lines)
+    return tuple(
+        (number, line.rstrip())
+        for number, line in enumerate(lines, start=1)
+        if number not in rendered and FAILURE_INPUT.match(line)
+    )
+
+
+def failure_input_faults(lines):
+    found = failure_input_lines(lines)
+    numbered = tuple(
+        (number, line, int(FAILURE_INPUT.match(line).group(1)), expected)
+        for expected, (number, line) in enumerate(found, start=1)
+    )
+    surplus = tuple(
+        (
+            "error",
+            number,
+            "line {}: the spec lists {} likely failure inputs; the most is {}".format(
+                number, len(found), MOST_FAILURE_INPUTS
+            ),
+        )
+        for number, _ in found[MOST_FAILURE_INPUTS : MOST_FAILURE_INPUTS + 1]
+    )
+    misnumbered = tuple(
+        ("error", number, "line {}: failure input F{} is out of order; expected F{}".format(number, given, expected))
+        for number, _, given, expected in numbered
+        if given != expected
+    )
+    unshaped = tuple(
+        (
+            "error",
+            number,
+            "line {}: failure input F{} is not shaped - F{} <input>: <what the product must do>".format(
+                number, given, given
+            ),
+        )
+        for number, line, given, _ in numbered
+        if not FAILURE_INPUT_SHAPE.match(line)
+    )
+    return surplus + misnumbered + unshaped
+
+
 def vague_words(lines):
     return tuple(
         ("warning", number, "line {}: vague word {}".format(number, match.group(1)))
@@ -256,6 +312,7 @@ def check(template_text, spec_text):
         + intent_shape(spec_lines, spec_headings)
         + unknown_intent(spec_lines, spec_headings)
         + uncited_assumptions(spec_lines)
+        + failure_input_faults(spec_lines)
         + vague_words(spec_lines)
     )
 

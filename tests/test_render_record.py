@@ -33,56 +33,30 @@ RECORD_PATH = "docs/specs/demo.record.json"
 SPEC_PATH = "docs/specs/demo.md"
 ITEMS_PATH = "docs/specs/demo.items.json"
 ARGV = ("--record", RECORD_PATH, "--spec", SPEC_PATH, "--items", ITEMS_PATH)
-UNIT_SEAM_LINE = (
-    "- `unit-tests`: the total_of function in src/app.py. Catches: a wrong total. "
-    "Misses: how the total is drawn on screen."
-)
-PHONE_SEAM_LINE = (
-    "- `phone-screen`: the total drawn on a Galaxy Note10+. Catches: a total drawn late. "
-    "Misses: a wrong total. The builder cannot run it."
-)
-SEAMS_LIST = "Seams:\n" + UNIT_SEAM_LINE + "\n" + PHONE_SEAM_LINE
-UNIT_SEAM_TEXT = "Seam: `unit-tests`, the total_of function in src/app.py."
-APP_LINES = (
-    "Acceptance lines:\n- C1.1 (exact, cli python3): run `python3 -m unittest tests.test_app` "
+UNIT_SEAM_LINE = "- `unit-tests`: the total_of function in src/app.py."
+PHONE_SEAM_LINE = "- `phone-screen`: the total drawn on a Galaxy Note10+. The builder cannot run it."
+SEAMS_LIST = "Seams:\n\n" + UNIT_SEAM_LINE + "\n" + PHONE_SEAM_LINE
+APP_SENTENCE = (
+    "C1.1 (exact, cli python3): run `python3 -m unittest tests.test_app` "
     "from the repository root; it passes when the test passes."
 )
-PHONE_SEAM_TEXT = "Seam: `phone-screen`, the total drawn on a Galaxy Note10+."
-BLOCK_5_1_HEAD = (
-    "### 5.1 The total adds up\n\n"
-    "Given a total, when the app returns it, then it is unchanged.\n\n" + UNIT_SEAM_TEXT + "\n\n" + APP_LINES + "\n\n"
-)
-PLAIN_HEAD = "| Test | Given | Expected |\n|---|---|---|\n"
-TOTAL_ROW = "| `tests/test_app.py` `test_total` | a total of 3 | 3 is returned |"
-BLOCK_5_1 = BLOCK_5_1_HEAD + PLAIN_HEAD + TOTAL_ROW
+HEAD_5_1 = "### 5.1 The total adds up\n\nGiven a total, when the app returns it, then it is unchanged.\n\n"
+BLOCK_5_1 = HEAD_5_1 + "`unit-tests`: `tests/test_app.py` `test_total`. " + APP_SENTENCE
 BLOCK_5_2 = (
     "### 5.2 The total shows on the phone\n\n"
-    "The total appears on the phone within a second" + ELLIPSIS + "\n\n" + PHONE_SEAM_TEXT + "\n\n"
-    "Unproven: needs the phone"
+    "The total appears on the phone within a second" + ELLIPSIS + "\n\n"
+    "Unproven: needs the phone."
 )
 RENDERED_SPEC = (
     REQUEST + "## 5. Test seams\n\n" + SEAMS_LIST + "\n\n" + BLOCK_5_1 + "\n\n" + BLOCK_5_2 + "\n\n" + TAIL
 )
-PROVES = "Acceptance criteria this Step proves:"
-CHECK_AUTHOR_OPENING = (
-    "Write the acceptance tests below before anything is built, and never write the code they test. "
-    "Write each test in the file and under the name it lists, replacing a test the file already holds under that "
-    "name, from the given and the expected result it lists, "
-    "so that it runs its acceptance line: it fails on today's code because the behaviour is absent, "
-    "and passes once the behaviour exists. Load the code under test inside each test, never at import time. "
-    "Once committed, these files are locked: no builder Step may change them. "
-    "Load each module from the path its row lists after Loads, never a path you infer. "
-    "Before handing back, prove each test can pass inside the planned files: write a probe implementation only "
-    "inside the files its row lists after Its probe may write, and never commit it; run the test against it until "
-    "it passes. Prove each test fails on today's code by an assertion failure or a missing module, never by a crash "
-    "in the harness such as a TypeError, a ReferenceError, or a collection, import-time or setup error. "
-    "A test that cannot pass against any probe inside those files is reported back as failed with the reason, "
-    "never weakened."
+PROVES = "Done-list checks this Step makes pass:"
+ENTRY_5_1_HEAD = "- 5.1 The total adds up, at `unit-tests` (the total_of function in src/app.py): "
+ENTRY_5_1 = (
+    ENTRY_5_1_HEAD + "`tests/test_app.py` `test_total`. Given a total of 3. Expect 3 is returned. " + APP_SENTENCE
 )
-TOTAL_ROW_LINE = (
-    "- `tests/test_app.py` `test_total` (C1.1): given a total of 3; expects 3 is returned. "
-    "Loads: src/app.py. Needs: src/app.py. Its probe may write: src/app.py."
-)
+ENTRY_5_2 = "- 5.2 The total shows on the phone: unproven, needs the phone."
+AUTHOR_LINE = "- `tests/test_app.py` `test_total`: check 5.1, Step build-app."
 ROW = {
     "file": "tests/test_app.py",
     "name": "test_total",
@@ -102,11 +76,7 @@ APP_LINE = {
 }
 OUTCOMES = {"store": "/var/empty/trajectories.jsonl", "entries": 0, "repeated": []}
 PAYLOAD = {"name": "payload", "over": "the payload field agent_id", "classes": ["absent", "present"]}
-PAYLOAD_ROWS = [
-    {**ROW, "covers": ["payload: absent"]},
-    {**ROW, "name": "test_present", "given": "a total of 4", "expect": "4 is returned", "covers": ["payload: present"]},
-]
-PAYLOAD_CASES = "- the payload field agent_id (`payload`): absent; present"
+PAYLOAD_ROWS = [{**ROW, "covers": ["payload: absent", "payload: present"]}]
 ITEM_FIELDS = frozenset(
     (
         "name",
@@ -356,7 +326,8 @@ class RenderRecordTest(RenderFixture, unittest.TestCase):
     def test_rendered_items_pass_the_items_check(self):
         items_module = self.load("check_items")
         with tempfile.TemporaryDirectory() as folder:
-            _, items_text = self.rendered(folder, record())
+            accented = {**record()["steps"][0], "task": "Build the app" + ELLIPSIS}
+            _, items_text = self.rendered(folder, replace_step(record(), 0, accented))
             base = pathlib.Path(folder)
             findings = items_module.check_file(str(base / ITEMS_PATH))
             spec_bytes = (base / SPEC_PATH).read_bytes()
@@ -376,38 +347,27 @@ class RenderRecordTest(RenderFixture, unittest.TestCase):
         self.assertEqual(steps["build-app"]["msp"], "first")
         self.assertIn(ELLIPSIS, items_text)
 
-    def test_each_task_carries_its_criteria_and_seam_word_for_word(self):
+    def test_each_task_lists_the_checks_its_step_makes_pass(self):
         tasks = self.tasks_of(record())
-        self.assertEqual(tasks["build-app"], "Build the app.\n\n" + PROVES + "\n\n" + BLOCK_5_1)
-        self.assertEqual(tasks["tune-app"], "Tune the app for the phone.\n\n" + PROVES + "\n\n" + BLOCK_5_2)
-        self.assertIn(UNIT_SEAM_TEXT, tasks["build-app"])
-        self.assertIn(PHONE_SEAM_TEXT, tasks["tune-app"])
-        for task in tasks.values():
-            with self.subTest(task=task):
-                self.assertNotIn("Seams:", task)
+        self.assertEqual(tasks["build-app"], "Build the app.\n\n" + PROVES + "\n\n" + ENTRY_5_1)
+        self.assertEqual(tasks["tune-app"], "Tune the app for the phone.\n\n" + PROVES + "\n\n" + ENTRY_5_2)
 
-    def test_task_of_a_step_proving_two_criteria_carries_both_blocks(self):
+    def test_task_of_a_step_proving_two_criteria_lists_both_checks(self):
         source = replace_step(record(), 0, {**record()["steps"][0], "criteria": ["5.1", "5.2"]})
         source = {**source, "steps": source["steps"][:1]}
         tasks = self.tasks_of(source)
-        self.assertEqual(
-            tasks["build-app"], "Build the app.\n\n" + PROVES + "\n\n" + BLOCK_5_1 + "\n\n" + BLOCK_5_2
-        )
+        self.assertEqual(tasks["build-app"], "Build the app.\n\n" + PROVES + "\n\n" + ENTRY_5_1 + "\n" + ENTRY_5_2)
 
     def test_population_is_written_into_spec_and_task(self):
         for pass_rate, shown in ((0.9, "0.9"), (1, "1")):
-            expected = (
-                BLOCK_5_1_HEAD
-                + "| Test | Given | Expected | Runs |\n"
-                + "|---|---|---|---|\n"
-                + "| `tests/test_app.py` `test_total` | a total of 3 | 3 is returned "
-                + "| 60 cases, 3 runs each, pass rate at least %s |" % shown
+            named = (
+                "`tests/test_app.py` `test_total`, 60 cases, 3 runs each, pass rate at least %s. " % shown
             )
             with self.subTest(pass_rate=pass_rate), tempfile.TemporaryDirectory() as folder:
                 spec_text, items_text = self.rendered(folder, varying(record(), pass_rate))
-                self.assertEqual(spec_block(spec_text, "5.1"), expected)
+                self.assertEqual(spec_block(spec_text, "5.1"), HEAD_5_1 + "`unit-tests`: " + named + APP_SENTENCE)
                 tasks = {step["name"]: step["task"] for step in json.loads(items_text)}
-                self.assertIn(expected, tasks["build-app"])
+                self.assertIn(ENTRY_5_1_HEAD + named, tasks["build-app"])
                 self.assertNotIn("60 cases, 3 runs each", spec_block(spec_text, "5.2"))
                 self.assertNotIn("60 cases, 3 runs each", tasks["tune-app"])
 
@@ -426,7 +386,7 @@ class RenderRecordTest(RenderFixture, unittest.TestCase):
                     self.assertEqual(sorted(entry), ["check", "file", "test"])
         steps = {step["name"]: step for step in items}
         self.assertEqual(steps["build-app"]["acceptance"], [{"file": "tests/test_app.py", "test": "test_total", "check": "C1.1"}])
-        self.assertIn("| 60 cases, 3 runs each, pass rate at least 0.9 |", steps["build-app"]["task"])
+        self.assertIn(", 60 cases, 3 runs each, pass rate at least 0.9.", steps["build-app"]["task"])
 
     def test_render_refuses_what_the_complete_check_rejects(self):
         cases = (
@@ -512,7 +472,7 @@ class SeamRenderTest(RenderFixture, unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             spec_text, _ = self.rendered(folder, record())
         _, section, _ = split_section(spec_text)
-        self.assertEqual(section[:4], ["", "Seams:", UNIT_SEAM_LINE, PHONE_SEAM_LINE])
+        self.assertEqual(section[:5], ["", "Seams:", "", UNIT_SEAM_LINE, PHONE_SEAM_LINE])
 
     def test_only_an_unrunnable_seam_says_the_builder_cannot_run_it(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -521,27 +481,19 @@ class SeamRenderTest(RenderFixture, unittest.TestCase):
         self.assertIn(PHONE_SEAM_LINE + "\n", spec_text)
 
     def test_seam_line_does_not_double_a_closing_full_stop(self):
-        source = first_seam(
-            record(),
-            interface="the total_of function in src/app.py.",
-            catches="a wrong total.",
-            misses="how the total is drawn on screen.",
-        )
+        source = first_seam(record(), interface="the total_of function in src/app.py.")
         with tempfile.TemporaryDirectory() as folder:
             spec_text, _ = self.rendered(folder, source)
         self.assertIn(UNIT_SEAM_LINE + "\n", spec_text)
         self.assertEqual(spec_block(spec_text, "5.1"), BLOCK_5_1)
 
     def test_seam_line_joins_line_breaks(self):
-        source = first_seam(record(), interface="the total_of function\nin src/app.py", catches="a wrong\r\ntotal")
+        source = first_seam(record(), interface="the total_of function\nin src/app.py")
         with tempfile.TemporaryDirectory() as folder:
-            spec_text, _ = self.rendered(folder, source)
+            spec_text, items_text = self.rendered(folder, source)
         self.assertIn(UNIT_SEAM_LINE + "\n", spec_text)
-        self.assertIn("\n\n" + UNIT_SEAM_TEXT + "\n\n", spec_text)
-
-    def test_each_block_names_its_seam_and_interface(self):
-        self.assertIn("\n\n" + UNIT_SEAM_TEXT + "\n\n", self.block_of(record(), "5.1"))
-        self.assertIn("\n\n" + PHONE_SEAM_TEXT + "\n\n", self.block_of(record(), "5.2"))
+        task = {step["name"]: step["task"] for step in json.loads(items_text)}["build-app"]
+        self.assertIn(ENTRY_5_1_HEAD, task)
 
     def test_two_criteria_at_one_seam_each_name_it(self):
         criteria = record()["criteria"]
@@ -559,18 +511,17 @@ class SeamRenderTest(RenderFixture, unittest.TestCase):
             spec_text, items_text = self.rendered(folder, source)
         self.assertEqual(
             spec_block(spec_text, "5.3"),
-            "### 5.3 The total is shown\n\nThe app shows the total.\n\n" + UNIT_SEAM_TEXT + "\n\n"
-            + APP_LINES.replace("C1.1", "C3.1") + "\n\n" + PLAIN_HEAD
-            + "| `tests/test_app.py` `test_total_is_shown` | a total of 3 | 3 is returned |",
+            "### 5.3 The total is shown\n\nThe app shows the total.\n\n"
+            "`unit-tests`: `tests/test_app.py` `test_total_is_shown`. " + APP_SENTENCE.replace("C1.1", "C3.1"),
         )
         task = {step["name"]: step["task"] for step in json.loads(items_text)}["build-app"]
-        self.assertEqual(task.count(UNIT_SEAM_TEXT), 2)
+        self.assertEqual(task.count("at `unit-tests` (the total_of function in src/app.py): "), 2)
 
 
 class LineSentenceTest(RenderFixture, unittest.TestCase):
     def test_exact_line_is_one_sentence(self):
         sentence = self.load("render_record").line_sentence(APP_LINE)
-        self.assertEqual("Acceptance lines:\n- " + sentence, APP_LINES)
+        self.assertEqual(sentence, APP_SENTENCE)
 
     def test_judged_line_joins_its_lines_and_drops_closing_full_stops(self):
         line = {
@@ -591,99 +542,97 @@ class LineSentenceTest(RenderFixture, unittest.TestCase):
 
 
 class CaseTableRenderTest(RenderFixture, unittest.TestCase):
-    def test_plain_block_has_three_columns_and_no_cases(self):
-        block = self.block_of(record(), "5.1")
-        self.assertEqual(block, BLOCK_5_1)
-        for absent in ("Cases for", "Covers", "Runs", "Runs in", "Where passing proves it", "Facts:", "Inputs:"):
-            with self.subTest(absent=absent):
-                self.assertNotIn(absent, block)
+    def test_a_case_tables_classes_go_to_the_task_alone(self):
+        for kind in ("security", "refusal"):
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as folder:
+                spec_text, items_text = self.rendered(folder, tabled(record(), kind))
+                self.assertEqual(spec_block(spec_text, "5.1"), BLOCK_5_1)
+                task = {step["name"]: step["task"] for step in json.loads(items_text)}["build-app"]
+                self.assertIn("Expect 3 is returned. Covers payload: absent; payload: present. C1.1 ", task)
 
-    def test_security_case_table_renders_cases_and_covers(self):
-        self.assertEqual(
-            self.block_of(tabled(record(), "security"), "5.1"),
-            BLOCK_5_1_HEAD
-            + "Cases for a security need:\n" + PAYLOAD_CASES + "\n\n"
-            + "| Test | Given | Expected | Covers |\n"
-            + "|---|---|---|---|\n"
-            + "| `tests/test_app.py` `test_total` | a total of 3 | 3 is returned | payload: absent |\n"
-            + "| `tests/test_app.py` `test_present` | a total of 4 | 4 is returned | payload: present |",
-        )
-
-    def test_refusal_case_table_renders_its_own_heading(self):
-        block = self.block_of(tabled(record(), "refusal"), "5.1")
-        self.assertIn("\n\nCases for a refusal:\n" + PAYLOAD_CASES + "\n\n", block)
-        self.assertNotIn("security", block)
-
-    def test_each_domain_renders_one_case_line(self):
-        cwd = {"name": "cwd", "over": "the working folder", "classes": ["root", "subfolder", "outside"]}
-        tests = [
-            {**PAYLOAD_ROWS[0], "covers": ["payload: absent", "cwd: root"]},
-            {**PAYLOAD_ROWS[1], "covers": ["payload: present", "cwd: subfolder", "cwd: outside"]},
-        ]
-        block = self.block_of(first_criterion(tabled(record(), "security", tests), domains=[PAYLOAD, cwd]), "5.1")
-        self.assertIn(
-            "\n\nCases for a security need:\n" + PAYLOAD_CASES + "\n- the working folder (`cwd`): root; subfolder; outside\n\n",
-            block,
-        )
-        self.assertIn("| payload: present; cwd: subfolder; cwd: outside |", block)
-
-    def test_row_without_covers_in_a_case_table_shows_none(self):
-        tests = [{**ROW, "name": "test_plain"}] + PAYLOAD_ROWS
-        self.assertIn(
-            "| `tests/test_app.py` `test_plain` | a total of 3 | 3 is returned | none |",
-            self.block_of(tabled(record(), "security", tests), "5.1"),
-        )
-
-    def test_varying_case_table_has_covers_and_runs(self):
+    def test_varying_case_table_has_covers_and_population(self):
         tests = [{**row, "cases": 20, "runs": 2, "pass_rate": 0.95} for row in PAYLOAD_ROWS]
-        block = self.block_of(tabled(record(), "refusal", tests, varies="input"), "5.1")
-        self.assertIn(
-            "| Test | Given | Expected | Covers | Runs |\n"
-            "|---|---|---|---|---|\n"
-            "| `tests/test_app.py` `test_total` | a total of 3 | 3 is returned | payload: absent "
-            "| 20 cases, 2 runs each, pass rate at least 0.95 |\n",
-            block,
-        )
+        task = self.tasks_of(tabled(record(), "refusal", tests, varies="input"))["build-app"]
+        self.assertIn("`test_total`, 20 cases, 2 runs each, pass rate at least 0.95. Given a total of 3.", task)
+        self.assertIn(" Covers payload: absent; payload: present. ", task)
 
-    def test_cells_escape_pipes_and_line_breaks(self):
-        block = self.block_of(first_criterion(record(), tests=[{**ROW, "given": "a | b\nc"}]), "5.1")
-        self.assertIn("| `tests/test_app.py` `test_total` | a \\| b c | 3 is returned |", block)
+    def test_given_and_expect_join_their_lines_and_keep_one_full_stop(self):
+        source = first_criterion(record(), tests=[{**ROW, "given": "a | b\nc.", "expect": "3 is\r\nreturned."}])
+        self.assertIn(" Given a | b c. Expect 3 is returned. C1.1 ", self.tasks_of(source)["build-app"])
 
-    def test_unproven_block_has_no_table(self):
+    def test_unproven_check_with_domains_keeps_only_its_reason(self):
         source = second_criterion(record(), case_table="refusal", domains=[PAYLOAD])
-        block = self.block_of(source, "5.2")
-        self.assertEqual(
-            block,
-            "### 5.2 The total shows on the phone\n\n"
-            "The total appears on the phone within a second" + ELLIPSIS + "\n\n"
-            + PHONE_SEAM_TEXT + "\n\n"
-            + "Cases for a refusal:\n" + PAYLOAD_CASES + "\n\n"
-            + "Unproven: needs the phone",
-        )
-        self.assertNotIn("| Test |", block)
+        self.assertEqual(self.block_of(source, "5.2"), BLOCK_5_2)
 
-    def test_unproven_block_at_a_runnable_seam_has_no_table(self):
+    def test_unproven_check_with_an_acceptance_line_keeps_the_line(self):
         source = first_criterion(record(), tests=[], unproven="the rate comes from a live exchange")
         self.assertEqual(
             self.block_of(source, "5.1"),
-            BLOCK_5_1_HEAD + "Unproven: the rate comes from a live exchange",
+            HEAD_5_1 + "`unit-tests`: " + APP_SENTENCE + "\n\nUnproven: the rate comes from a live exchange.",
+        )
+        self.assertIn(
+            "- 5.1 The total adds up: unproven, the rate comes from a live exchange. " + APP_SENTENCE,
+            self.tasks_of(source)["build-app"],
         )
 
-    def test_task_carries_the_case_table(self):
-        tests = [{**ROW, "covers": ["payload: absent", "payload: present"]}]
-        with tempfile.TemporaryDirectory() as folder:
-            spec_text, items_text = self.rendered(folder, tabled(record(), "security", tests))
-        block = spec_block(spec_text, "5.1")
-        task = {step["name"]: step["task"] for step in json.loads(items_text)}["build-app"]
-        self.assertEqual(
-            block,
-            BLOCK_5_1_HEAD
-            + "Cases for a security need:\n" + PAYLOAD_CASES + "\n\n"
-            + "| Test | Given | Expected | Covers |\n"
-            + "|---|---|---|---|\n"
-            + "| `tests/test_app.py` `test_total` | a total of 3 | 3 is returned | payload: absent; payload: present |",
+    def test_text_check_has_its_seam_and_line_and_no_test(self):
+        source = first_criterion(record(), seam="authored-text", tests=[])
+        source = first_seam(source, name="authored-text", interface="the repository's own text")
+        self.assertEqual(self.block_of(source, "5.1"), HEAD_5_1 + "`authored-text`: " + APP_SENTENCE)
+        self.assertIn(
+            "- 5.1 The total adds up, at `authored-text` (the repository's own text): " + APP_SENTENCE,
+            self.tasks_of(source)["build-app"],
         )
-        self.assertEqual(task, "Build the app.\n\n" + PROVES + "\n\n" + block)
+
+
+class DoneListRenderTest(RenderFixture, unittest.TestCase):
+    def test_a_check_is_stated_once_in_the_spec_and_once_in_its_steps_task(self):
+        with tempfile.TemporaryDirectory() as folder:
+            spec_text, items_text = self.rendered(folder, record())
+        block = spec_block(spec_text, "5.1")
+        tasks = {step["name"]: step["task"] for step in json.loads(items_text)}
+        text = record()["criteria"][0]["text"]
+        self.assertFalse([line for line in block.splitlines() if line.startswith("|")])
+        self.assertNotIn(ROW["given"], block)
+        self.assertEqual(block.count("`tests/test_app.py` `test_total`"), 1)
+        self.assertEqual(tasks["build-app"].count(ROW["given"]), 1)
+        self.assertEqual(tasks["build-app"].count(ROW["expect"]), 1)
+        self.assertNotIn(text, tasks["build-app"])
+        author = tasks["check-author-first"]
+        self.assertEqual(author.count("`test_total`"), 1)
+        self.assertNotIn(ROW["given"], author)
+        self.assertNotIn(text, author)
+        self.assertNotIn("Catches:", spec_text)
+
+
+class FailureInputRenderTest(RenderFixture, unittest.TestCase):
+    INPUTS = "- F1 An empty list: the total is 0.\n- F2 A second click: nothing is charged twice."
+
+    def spec_with(self, listed):
+        return SPEC_TEXT.replace("## 4. Decisions", "## 3. Likely failure inputs\n\n" + listed + "\n\n## 4. Decisions")
+
+    def test_each_builder_task_ends_with_the_specs_failure_inputs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            _, items_text = self.rendered(folder, record(), self.spec_with(self.INPUTS))
+            findings = self.load("check_items").check_file(str(pathlib.Path(folder) / ITEMS_PATH))
+        self.assertEqual(tuple(finding for finding in findings if finding[0] == "error"), ())
+        tasks = {step["name"]: step["task"] for step in json.loads(items_text)}
+        ending = "\n\nLikely failure inputs, which no check tests:\n\n" + self.INPUTS
+        self.assertTrue(tasks["build-app"].endswith(ENTRY_5_1 + ending))
+        self.assertTrue(tasks["tune-app"].endswith(ENTRY_5_2 + ending))
+        self.assertNotIn("An empty list", tasks["check-author-first"])
+
+    def test_a_spec_with_none_adds_nothing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            _, items_text = self.rendered(folder, record(), self.spec_with("- None"))
+        for step in json.loads(items_text):
+            with self.subTest(step=step["name"]):
+                self.assertNotIn("Likely failure inputs", step["task"])
+
+    def test_a_spec_with_six_failure_inputs_is_refused_with_nothing_written(self):
+        six = "\n".join("- F%d Input %d: the total is 0." % (number, number) for number in range(1, 7))
+        out = self.refused(record(), self.spec_with(six))
+        self.assertIn("the spec lists 6 likely failure inputs; the most is 5", out)
 
 
 class AmendmentRenderTest(RenderFixture, unittest.TestCase):
@@ -788,9 +737,11 @@ class CheckAuthorRenderTest(RenderFixture, unittest.TestCase):
         self.assertEqual(first["spec_ref"], ["5.1"])
         self.assertEqual(first["msp"], "first")
 
-    def test_check_author_task_holds_each_covered_block_and_its_rows(self):
-        first = self.items_of(record())[0]
-        self.assertEqual(first["task"], CHECK_AUTHOR_OPENING + "\n\n" + BLOCK_5_1 + "\n\n" + TOTAL_ROW_LINE)
+    def test_check_author_task_names_each_locked_test_its_check_and_its_step(self):
+        task = self.items_of(record())[0]["task"]
+        opening, _, tests = task.partition("\n\n")
+        self.assertEqual(tests, AUTHOR_LINE)
+        self.assertIn("Each test's given and expected result are in the task of the Step its line names.", opening)
 
     def test_check_author_has_no_msp_when_no_step_has_one(self):
         steps = [{key: value for key, value in step.items() if key != "msp"} for step in record()["steps"]]

@@ -354,5 +354,43 @@ class AssumptionsSpecTest(SpecFixture, unittest.TestCase):
         self.assertEqual(self.checked(spec), (0, []))
 
 
+
+class FailureInputsTest(SpecFixture, unittest.TestCase):
+    def listed(self, *lines, seams=""):
+        return "## 3. Likely failure inputs\n\n" + "\n".join(lines) + "\n\n## 5. Test seams\n\n### 5.1 Holds\n" + seams
+
+    def numbered(self, count):
+        return tuple("- F%d Input %d: the total is 0." % (number, number) for number in range(1, count + 1))
+
+    def test_five_lines_and_none_pass(self):
+        for lines in (self.numbered(5), ("- None",), ("- F1 A total at 10:30: the total is 0.",)):
+            with self.subTest(lines=lines):
+                self.assertEqual(self.checked(self.listed(*lines)), (0, []))
+
+    def test_a_sixth_line_is_an_error(self):
+        self.assertEqual(
+            self.checked(self.listed(*self.numbered(6))),
+            (1, ["error: line 8: the spec lists 6 likely failure inputs; the most is 5"]),
+        )
+
+    def test_a_gap_in_the_numbers_is_an_error(self):
+        self.assertEqual(
+            self.checked(self.listed("- F1 An empty list: the total is 0.", "- F3 A second click: nothing is charged.")),
+            (1, ["error: line 4: failure input F3 is out of order; expected F2"]),
+        )
+
+    def test_a_line_that_says_no_result_is_an_error(self):
+        for line in ("- F1 An empty list", "- F1 An empty list:", "- F1: the total is 0."):
+            with self.subTest(line=line):
+                self.assertEqual(
+                    self.checked(self.listed(line)),
+                    (1, ["error: line 3: failure input F1 is not shaped - F1 <input>: <what the product must do>"]),
+                )
+
+    def test_lines_of_the_test_seams_section_are_not_failure_inputs(self):
+        spec = self.listed("- None", seams="\n- F7 a flag\n\n## 6. Out of scope\n\nCurrency.\n")
+        self.assertEqual(self.checked(spec), (0, []))
+
+
 if __name__ == "__main__":
     unittest.main()

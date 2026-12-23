@@ -29,7 +29,9 @@ PAYLOAD_DOMAIN = {
     "over": "the payload field agent_id",
     "classes": ["absent", "present"],
 }
-PAYLOAD_ROWS = [{**TEST_ENTRY, "covers": ["payload: absent"]}, {**PRESENT_ENTRY, "covers": ["payload: present"]}]
+PAYLOAD_ROWS = [{**TEST_ENTRY, "covers": ["payload: absent", "payload: present"]}]
+ABSENT_ROWS = [{**TEST_ENTRY, "covers": ["payload: absent"]}]
+SHORT_LIST = "the done list holds %d checks; a full spec holds 5 to 20"
 VARYING_TEST_ENTRY = {**TEST_ENTRY, "cases": 60, "runs": 3, "pass_rate": 0.9}
 UNIT_SEAM = {
     "name": "unit-tests",
@@ -118,8 +120,12 @@ def messages(findings, severity):
     return tuple(message for level, message in findings if level == severity)
 
 
-def varying(record, kind, *tests):
-    return change(record, "criteria", 0, varies=kind, tests=[VARYING_TEST_ENTRY] + list(tests))
+def without_short_list(findings):
+    return tuple(finding for finding in findings if not finding[1].endswith("a full spec holds 5 to 20"))
+
+
+def varying(record, kind, test=VARYING_TEST_ENTRY):
+    return change(record, "criteria", 0, varies=kind, tests=[test])
 
 
 def with_criterion(**fields):
@@ -128,6 +134,41 @@ def with_criterion(**fields):
 
 def with_table(**fields):
     return with_criterion(**{"case_table": "security", "domains": [PAYLOAD_DOMAIN], "tests": PAYLOAD_ROWS, **fields})
+
+
+def numbered_criterion(number, step="build-app"):
+    line_id = "C%d.1" % number
+    return {
+        **base_record()["criteria"][0],
+        "number": "5.%d" % number,
+        "acceptance": [{**APP_LINE, "id": line_id}],
+        "tests": [{**TEST_ENTRY, "name": "test_total_%d" % number, "check": line_id, "step": step}],
+    }
+
+
+def listed_record(*parts):
+    ends = tuple(sum(count for _, count in parts[: index + 1]) for index in range(len(parts)))
+    owned = tuple(
+        (msp, tuple(range(end - count + 1, end + 1))) for (msp, count), end in zip(parts, ends)
+    )
+    return {
+        **base_record(),
+        "criteria": [
+            numbered_criterion(number, "build-%d" % position)
+            for position, (_, numbers) in enumerate(owned)
+            for number in numbers
+        ],
+        "steps": [
+            {
+                "name": "build-%d" % position,
+                "files": ["src/part_%d.py" % position],
+                "criteria": ["5.%d" % number for number in numbers],
+                "task": "Build it.",
+                **({"msp": msp} if msp else {}),
+            }
+            for position, (msp, numbers) in enumerate(owned)
+        ],
+    }
 
 
 def with_phone():
@@ -143,8 +184,11 @@ class RecordFixture:
         spec.loader.exec_module(module)
         return module
 
-    def check(self, record, complete):
+    def findings(self, record, complete):
         return self.load().check(record_text(record), complete=complete)
+
+    def check(self, record, complete):
+        return without_short_list(self.findings(record, complete))
 
     def run_main(self, argv, content=None):
         module = self.load()
@@ -175,7 +219,7 @@ class CheckRecordTest(RecordFixture, unittest.TestCase):
                     with self.subTest(argv=argv):
                         code, out, _ = self.run_main(argv, record_text(record))
                         self.assertEqual(code, 0)
-                        self.assertEqual(out, "")
+                        self.assertEqual(out, "warning: %s\n" % (SHORT_LIST % len(record["criteria"])))
 
     def test_unknown_names_and_mismatches_are_errors(self):
         base = base_record()
@@ -301,7 +345,6 @@ class CheckRecordTest(RecordFixture, unittest.TestCase):
                     self.assertIn("varies", errors[0])
 
     def test_varying_test_needs_cases_runs_and_pass_rate(self):
-        second = {**VARYING_TEST_ENTRY, "name": "test_total_again"}
         self.assertEqual(self.check(varying(base_record(), "output"), True), ())
         for label, fields in (
             ("one case", {"cases": 1}),
@@ -310,13 +353,13 @@ class CheckRecordTest(RecordFixture, unittest.TestCase):
             ("pass rate of 1.0", {"pass_rate": 1.0}),
         ):
             with self.subTest(label):
-                self.assertEqual(self.check(varying(base_record(), "output", {**second, **fields}), True), ())
+                self.assertEqual(self.check(varying(base_record(), "output", {**VARYING_TEST_ENTRY, **fields}), True), ())
         removed = tuple(
-            ("without %s" % key, key, {name: value for name, value in second.items() if name != key})
+            ("without %s" % key, key, {name: value for name, value in VARYING_TEST_ENTRY.items() if name != key})
             for key in ("cases", "runs", "pass_rate")
         )
         broken = tuple(
-            ("%s of %r" % (key, value), key, {**second, key: value})
+            ("%s of %r" % (key, value), key, {**VARYING_TEST_ENTRY, key: value})
             for key, value in (
                 ("cases", 0),
                 ("cases", True),
@@ -338,7 +381,7 @@ class CheckRecordTest(RecordFixture, unittest.TestCase):
                 with self.subTest(label, complete=complete):
                     errors = messages(self.check(varying(base_record(), "input", test), complete), "error")
                     self.assertEqual(len(errors), 1, errors)
-                    self.assertIn("criterion 5.1 test 2", errors[0])
+                    self.assertIn("criterion 5.1 test 1", errors[0])
                     self.assertIn(key, errors[0])
 
     def test_unproven_varying_criterion_needs_no_population(self):
@@ -461,7 +504,9 @@ class SeamRecordTest(RecordFixture, unittest.TestCase):
         self.assertEqual(code, 0)
         code, out, _ = self.run_main(["--complete", "record.json"], record_text(record))
         self.assertEqual(code, 1)
-        self.assertEqual(out, "error: seam 'phone-screen' is used by no criterion\n")
+        self.assertEqual(
+            out, "error: seam 'phone-screen' is used by no criterion\nwarning: %s\n" % (SHORT_LIST % 1)
+        )
 
 
 class ProofRuleRecordTest(RecordFixture, unittest.TestCase):
@@ -481,8 +526,8 @@ class ProofRuleRecordTest(RecordFixture, unittest.TestCase):
         self.assertEqual(self.check(record, True), (("error", message),))
 
     def test_unproven_criterion_with_tests_at_a_runnable_seam_is_an_error(self):
-        record = with_criterion(unproven="needs the phone", tests=[TEST_ENTRY, PRESENT_ENTRY])
-        message = "criterion 5.1 is marked unproven but has tests at a seam the builder runs: test_total, test_present"
+        record = with_criterion(unproven="needs the phone", tests=[TEST_ENTRY])
+        message = "criterion 5.1 is marked unproven but has tests at a seam the builder runs: test_total"
         for complete in (False, True):
             with self.subTest(complete=complete):
                 self.assertEqual(self.check(record, complete), (("error", message),))
@@ -500,7 +545,7 @@ class ProofRuleRecordTest(RecordFixture, unittest.TestCase):
         self.assertEqual(self.check(record, True), (("error", message),))
         code, out, _ = self.run_main(["--complete", "record.json"], record_text(record))
         self.assertEqual(code, 1)
-        self.assertEqual(out, "error: " + message + "\n")
+        self.assertEqual(out, "error: %s\nwarning: %s\n" % (message, SHORT_LIST % 2))
 
     def test_tests_do_not_prove_a_criterion_at_an_unrunnable_seam(self):
         drawn = {**UNCHECKED_ENTRY, "name": "test_drawn", "file": "tests/test_drawn.py"}
@@ -631,41 +676,44 @@ class CaseTableRecordTest(RecordFixture, unittest.TestCase):
         self.assertEqual(self.check(with_table(), True), ())
 
     def test_row_without_covers_in_a_case_table_shows_its_gap(self):
-        record = with_table(tests=[TEST_ENTRY, PAYLOAD_ROWS[1]])
+        record = with_table(tests=[TEST_ENTRY])
         self.assertEqual(
             self.check(record, False),
-            (("warning", "criterion 5.1 has no test covering class 'absent' of domain 'payload'"),),
+            tuple(
+                ("warning", "criterion 5.1 has no test covering class '%s' of domain 'payload'" % name)
+                for name in ("absent", "present")
+            ),
         )
 
     def test_covers_that_is_not_a_list_is_an_error(self):
-        tests = [{**TEST_ENTRY, "covers": "payload: absent"}, PAYLOAD_ROWS[1]]
+        tests = [{**TEST_ENTRY, "covers": "payload: absent"}]
         self.assertIn(
             "criterion 5.1 test 'test_total' has covers that is not a non-empty list of non-empty strings",
             self.errors(with_table(tests=tests), False),
         )
 
     def test_empty_covers_is_an_error(self):
-        tests = [{**TEST_ENTRY, "covers": []}, PAYLOAD_ROWS[1]]
+        tests = [{**TEST_ENTRY, "covers": []}]
         self.assertIn(
             "criterion 5.1 test 'test_total' has covers that is not a non-empty list of non-empty strings",
             self.errors(with_table(tests=tests), False),
         )
 
     def test_covers_entry_without_a_separator_is_an_error(self):
-        tests = [{**TEST_ENTRY, "covers": ["payload absent"]}, PAYLOAD_ROWS[1]]
+        tests = [{**TEST_ENTRY, "covers": ["payload absent"]}]
         self.assertIn(
             "criterion 5.1 test 'test_total' covers 'payload absent', which is not '<domain>: <class>'",
             self.errors(with_table(tests=tests), False),
         )
 
     def test_covers_naming_an_unknown_domain_is_an_error(self):
-        tests = [{**TEST_ENTRY, "covers": ["cwd: subfolder"]}, PAYLOAD_ROWS[1]]
+        tests = [{**TEST_ENTRY, "covers": ["cwd: subfolder"]}]
         self.assertIn(
             "criterion 5.1 test 'test_total' covers unknown domain 'cwd'", self.errors(with_table(tests=tests), False)
         )
 
     def test_covers_naming_an_unknown_class_is_an_error(self):
-        tests = [{**TEST_ENTRY, "covers": ["payload: truncated"]}, PAYLOAD_ROWS[1]]
+        tests = [{**TEST_ENTRY, "covers": ["payload: truncated"]}]
         self.assertIn(
             "criterion 5.1 test 'test_total' covers unknown class 'truncated' of domain 'payload'",
             self.errors(with_table(tests=tests), False),
@@ -673,11 +721,11 @@ class CaseTableRecordTest(RecordFixture, unittest.TestCase):
 
     def test_class_holding_a_colon_is_covered(self):
         domain = {**PAYLOAD_DOMAIN, "classes": ["key: value", "absent"]}
-        tests = [{**TEST_ENTRY, "covers": ["payload: key: value"]}, {**PRESENT_ENTRY, "covers": ["payload: absent"]}]
+        tests = [{**TEST_ENTRY, "covers": ["payload: key: value", "payload: absent"]}]
         self.assertEqual(self.check(with_table(domains=[domain], tests=tests), True), ())
 
     def test_uncovered_class_warns_before_complete(self):
-        record = with_table(tests=PAYLOAD_ROWS[:1])
+        record = with_table(tests=ABSENT_ROWS)
         findings = self.check(record, False)
         self.assertEqual(
             messages(findings, "warning"), ("criterion 5.1 has no test covering class 'present' of domain 'payload'",)
@@ -685,7 +733,7 @@ class CaseTableRecordTest(RecordFixture, unittest.TestCase):
         self.assertEqual(messages(findings, "error"), ())
 
     def test_uncovered_class_is_an_error_when_complete(self):
-        record = with_table(tests=PAYLOAD_ROWS[:1])
+        record = with_table(tests=ABSENT_ROWS)
         self.assertEqual(
             self.errors(record, True), ("criterion 5.1 has no test covering class 'present' of domain 'payload'",)
         )
@@ -750,16 +798,19 @@ class AcceptanceRecordTest(RecordFixture, unittest.TestCase):
         self.assertIn("criterion 5.1 test 'test_total' has unknown key 'draft'", self.errors(record, False))
 
     def test_check_naming_an_unknown_line_is_an_error(self):
-        record = with_criterion(tests=[TEST_ENTRY, {**PRESENT_ENTRY, "check": "C1.2"}])
+        record = with_criterion(tests=[{**PRESENT_ENTRY, "check": "C1.2"}])
         self.assertEqual(
             self.errors(record, False), ("criterion 5.1 test 'test_present' names unknown acceptance line C1.2",)
         )
 
     def test_row_without_check_warns_until_complete(self):
-        record = with_criterion(tests=[TEST_ENTRY, {**UNCHECKED_ENTRY, "name": "test_present"}])
-        message = "criterion 5.1 test 'test_present' names no acceptance line in check"
-        self.assertEqual(self.check(record, False), (("warning", message),))
-        self.assertEqual(self.check(record, True), (("error", message),))
+        record = with_criterion(tests=[UNCHECKED_ENTRY])
+        expected = (
+            "criterion 5.1 test 'test_total' names no acceptance line in check",
+            "criterion 5.1 acceptance line C1.1 is implemented by no test",
+        )
+        self.assertEqual(self.check(record, False), tuple(("warning", message) for message in expected))
+        self.assertEqual(self.check(record, True), tuple(("error", message) for message in expected))
 
     def test_acceptance_that_is_not_a_non_empty_list_is_an_error(self):
         for value in ([], "C1.1", None):
@@ -817,10 +868,9 @@ class AcceptanceRecordTest(RecordFixture, unittest.TestCase):
                 )
 
     def test_a_locked_file_holding_rows_of_a_labelled_and_an_unlabelled_step_is_refused_when_complete(self):
-        tune = {"name": "tune-app", "files": ["src/tune.py"], "criteria": ["5.1"], "task": "Tune it.", "msp": "alpha"}
-        record = append(base_record(), "steps", tune)
-        tests = [TEST_ENTRY, {**PRESENT_ENTRY, "step": "tune-app"}]
-        record = replace_at(record, "criteria", 0, {**record["criteria"][0], "tests": tests})
+        tune = {"name": "tune-app", "files": ["src/tune.py"], "criteria": ["5.2"], "task": "Tune it.", "msp": "alpha"}
+        record = append(append(base_record(), "steps", tune), "criteria", numbered_criterion(2, "tune-app"))
+        record = append(record, "probes", {**APP_PROBE, "check": "C2.1"})
         self.assertEqual(self.errors(record, False), ())
         self.assertEqual(
             self.errors(record, True),
@@ -831,6 +881,62 @@ class AcceptanceRecordTest(RecordFixture, unittest.TestCase):
         )
         labelled = change(record, "steps", 0, msp="alpha")
         self.assertEqual(self.errors(labelled, True), ())
+
+
+class DoneListRecordTest(RecordFixture, unittest.TestCase):
+    def size_warnings(self, record, complete=False):
+        return tuple(
+            message for message in messages(self.findings(record, complete), "warning") if "5 to 20" in message
+        )
+
+    def test_a_criterion_with_two_test_rows_is_refused(self):
+        record = with_criterion(tests=[TEST_ENTRY, PRESENT_ENTRY])
+        for complete in (False, True):
+            with self.subTest(complete=complete):
+                self.assertEqual(
+                    self.errors(record, complete), ("criterion 5.1 has 2 test rows; a done-list check names one test",)
+                )
+
+    def test_a_criterion_with_two_acceptance_lines_is_refused(self):
+        record = with_criterion(acceptance=[APP_LINE, {**APP_LINE, "id": "C1.2"}])
+        self.assertEqual(
+            self.errors(record, False), ("criterion 5.1 has 2 acceptance lines; a done-list check has one",)
+        )
+        self.assertIn("criterion 5.1 has 2 acceptance lines; a done-list check has one", self.errors(record, True))
+
+    def test_a_part_of_more_than_twenty_checks_is_warned_about_and_never_refused(self):
+        advice = "; a part usually holds 5 to 20: merge checks at one seam, cut what the intent does not need, or split the part"
+        cases = (
+            ("one unlabelled part of 20", ((None, 20),), ()),
+            ("one unlabelled part of 21", ((None, 21),), ("the done list holds 21 checks" + advice,)),
+            ("two parts of 20", (("alpha", 20), ("beta", 20)), ()),
+            ("one of two parts of 21", (("alpha", 21), ("beta", 5)), ("part alpha holds 21 checks" + advice,)),
+            ("one msp across two Steps", (("alpha", 11), ("alpha", 10)), ("part alpha holds 21 checks" + advice,)),
+            (
+                "unlabelled Steps beside a part",
+                (("alpha", 5), (None, 21)),
+                ("the part with no msp holds 21 checks" + advice,),
+            ),
+        )
+        for label, parts, expected in cases:
+            for complete in (False, True):
+                with self.subTest(label, complete=complete):
+                    record = listed_record(*parts)
+                    self.assertEqual(self.size_warnings(record, complete), expected)
+                    self.assertFalse(
+                        [message for message in self.errors(record, complete) if "checks" in message]
+                    )
+
+    def test_a_list_of_fewer_than_five_checks_is_a_warning_of_the_complete_check(self):
+        code, out, _ = self.run_main(["--complete", "record.json"], record_text(base_record()))
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "warning: %s\n" % (SHORT_LIST % 1))
+        self.assertEqual(self.size_warnings(base_record()), ())
+        self.assertEqual(self.size_warnings(listed_record((None, 4)), True), (SHORT_LIST % 4,))
+        self.assertEqual(self.size_warnings(listed_record((None, 5)), True), ())
+
+    def test_a_case_table_whose_one_row_covers_every_class_passes(self):
+        self.assertEqual(self.check(with_table(), True), ())
 
 
 class LaterKeysRecordTest(RecordFixture, unittest.TestCase):

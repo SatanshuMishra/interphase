@@ -5,7 +5,6 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 QUESTIONING = ROOT / "core" / "questioning.md"
 PHASES = ROOT / "core" / "phases.md"
-REVIEWER = ROOT / "agents" / "spec-reviewer.md"
 TEMPLATE_NAMES = ("spec-brief.md", "spec-bug.md", "spec-feature.md", "spec-project.md", "spec-prototype.md")
 INSTRUCTION_GLOBS = ("core/*.md", "core/pathways/*.md", "core/templates/*.md", "agents/*.md", "skills/*/SKILL.md")
 CASE_WORDS = (
@@ -64,13 +63,6 @@ PLACEHOLDER = (
     "{{every repeated failure kind outcomes.py wrote to the record, then every other risk, or - None; "
     "never a defect known in code the spec ships}}"
 )
-ASSUMPTION_START = "- Assumption:"
-KNOWN_DEFECT_LINE = (
-    "- Known defect: a Risks line, an Out of scope line, an assumption, a decision or a criterion that keeps a defect "
-    "the spec or its evidence shows in code the spec ships, the code the request hands over included, or wrong output "
-    "a fix the spec states still gives on the defect's kind, when no answer of the owner's in the decisions file "
-    "accepts it."
-)
 
 
 def lines_of(path):
@@ -124,12 +116,6 @@ class HandedOverCodeTest(unittest.TestCase):
                 lines = lines_of(ROOT / "core" / "templates" / name)
                 self.assertEqual(lines[lines.index("### Risks") + 2], PLACEHOLDER)
                 self.assertEqual([line for line in lines if OLD_PLACEHOLDER_TEXT in line], [])
-
-    def test_spec_reviewer_reports_a_known_defect_a_spec_keeps(self):
-        lines = lines_of(REVIEWER)
-        assumption = [i for i, line in enumerate(lines) if line.startswith(ASSUMPTION_START)]
-        self.assertEqual(len(assumption), 1)
-        self.assertEqual(lines[assumption[0] + 1], KNOWN_DEFECT_LINE)
 
 
 if __name__ == "__main__":

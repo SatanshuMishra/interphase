@@ -81,6 +81,8 @@ DIGEST_STEP_KEYS = ("name", "files", "after", "msp", "amendment")
 NO_FEASIBILITY = "record has a locked list but no feasibility results; run lock_feasibility.py"
 NO_TEXT_FEASIBILITY = "record holds a text criterion but no feasibility results; run lock_feasibility.py"
 STALE_FEASIBILITY = "the record changed since lock_feasibility.py ran; run it again"
+FEWEST_CHECKS = 5
+MOST_CHECKS = 20
 
 
 def load_sibling(name):
@@ -559,6 +561,14 @@ def check_implemented(who, criterion, complete):
     )
 
 
+def check_one_check(who, criterion):
+    lines = len(criterion_lines(criterion))
+    rows = len(criterion_tests(criterion))
+    return (
+        (error("%s has %d acceptance lines; a done-list check has one" % (who, lines)),) if lines > 1 else ()
+    ) + ((error("%s has %d test rows; a done-list check names one test" % (who, rows)),) if rows > 1 else ())
+
+
 def domain_label(who, position, domain):
     name = domain.get("name") if isinstance(domain, dict) else None
     return "%s domain %r" % (who, name) if check_items.is_text(name) else "%s domain %d" % (who, position + 1)
@@ -705,10 +715,52 @@ def check_criterion(index, criterion, known, builders, by_name, locked, complete
         + check_acceptance(who, criterion)
         + check_tests(who, criterion, by_name, locked, complete)
         + check_text_rows(who, criterion)
+        + check_one_check(who, criterion)
         + check_implemented(who, criterion, complete)
         + check_proof(who, criterion, builders, complete)
         + check_coverage(who, criterion, complete)
     )
+
+
+def part_checks(criteria, steps):
+    built = tuple(step for step in steps if isinstance(step, dict))
+    names = unique(tuple(step_msp(step) for step in built))
+    if names in ((), (None,)):
+        return (("the done list", len(criteria)),)
+    numbers = frozenset(criterion_numbers(criteria))
+    return tuple(
+        (
+            "the part with no msp" if name is None else "part %s" % name,
+            len(numbers & claimed_by(built, name)),
+        )
+        for name in names
+    )
+
+
+def claimed_by(steps, msp):
+    return frozenset(number for step in steps if step_msp(step) == msp for number in step_criteria(step))
+
+
+def check_done_list(criteria, steps, complete):
+    large = tuple(
+        warning(
+            "%s holds %d checks; a part usually holds %d to %d: merge checks at one seam, "
+            "cut what the intent does not need, or split the part" % (name, count, FEWEST_CHECKS, MOST_CHECKS)
+        )
+        for name, count in part_checks(criteria, steps)
+        if count > MOST_CHECKS
+    )
+    small = (
+        (
+            warning(
+                "the done list holds %d checks; a full spec holds %d to %d"
+                % (len(criteria), FEWEST_CHECKS, MOST_CHECKS)
+            ),
+        )
+        if complete and 0 < len(criteria) < FEWEST_CHECKS
+        else ()
+    )
+    return large + small
 
 
 def check_criteria(criteria, seams, steps, locked, complete):
@@ -730,7 +782,7 @@ def check_criteria(criteria, seams, steps, locked, complete):
         for number in unique(numbers)
         if number not in claimed
     )
-    return per_criterion + repeated + shared + unclaimed
+    return per_criterion + repeated + shared + unclaimed + check_done_list(criteria, steps, complete)
 
 
 def check_step_keys(who, step):
