@@ -47,21 +47,15 @@ Confirm the root cause, by probe when possible, before you write the fix boundar
 
 ## Acceptance
 
-- Give the fault an acceptance line that reproduces it on the old code, and give every other place a sweep of the same class finds its own acceptance line.
-- Write a test that fails before the fix and passes after.
-- Give every place with the same fault its own test that fails before the fix.
+- Make the reproduction check 5.1: its test fails on the old code and passes after the fix.
+- Make each other place the sweep finds a check of its own, or a case of one table-driven check, whose test fails before the fix.
 - Write no criterion for behaviour that already works: list each existing test that shows it in the record's `unaffected`, with why the fix cannot break it.
 - Number each criterion under the Test seams section, such as `5.1`, and place it at an agreed seam. Make the draft failing test criterion 5.1.
 - Write the fix boundary in the spec's Decisions section as three EARS statements:
   - Current: "WHEN <condition> THEN the system <wrong behaviour>".
   - Expected: "WHEN <condition> THE SYSTEM SHALL <right behaviour>", citing the acceptance criterion that states it.
   - Unchanged: "WHEN <other condition> THE SYSTEM SHALL CONTINUE TO <behaviour that already works>", naming the existing test that shows it when there is one.
-- A text criterion is a criterion about the repository's own authored text: a document, a README, a changelog, a version file, or the wording of a skill, a prompt or a brief.
-- To tell a text criterion from a behaviour criterion, ask whether a change to shipped code alone can make it fail; when it cannot, it is a text criterion.
-- Place a text criterion at the seam `authored-text`, which interphase reserves for text criteria and declares with `builder_runs` true, and give it acceptance lines and no test row: each line's command is a lint check the repository's lint stage runs, an existing one or one a Step adds beside the repository's other lint checks, and it exits 0 when the text is right and 1 when it is not.
-- The Step that claims a text criterion lists the file of every lint check it adds and, when the lint stage names its checks one by one, the file that names them, so the check is registered there; it has an empty acceptance list when it claims only text criteria, and adds no locked path.
-- When the repository has no lint stage, place a criterion about authored text at an ordinary seam and give it a test row like any other criterion, never at the seam `authored-text`.
-- Start the command of a lint check a Step adds with a program already installed, such as `python3 scripts/check_changelog.py` or `sh scripts/check_changelog.sh`, because the surface probe runs before the Step adds the file.
+- Write a text criterion as Phase 4 of `${CLAUDE_PLUGIN_ROOT}/core/phases.md` says.
 - Follow `${CLAUDE_PLUGIN_ROOT}/core/variation.md` for every behaviour that varies from run to run.
 
 ## Steps

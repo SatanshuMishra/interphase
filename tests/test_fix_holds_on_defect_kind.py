@@ -5,7 +5,6 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 QUESTIONING = ROOT / "core" / "questioning.md"
 PHASES = ROOT / "core" / "phases.md"
-REVIEWER = ROOT / "agents" / "spec-reviewer.md"
 TEMPLATES = ROOT / "core" / "templates"
 INSTRUCTION_GLOBS = ("core/*.md", "core/pathways/*.md", "core/templates/*.md", "agents/*.md", "skills/*/SKILL.md")
 HELD_OUT_WORDS = (
@@ -40,8 +39,8 @@ SECTION_LINES = [
     "- Run the corrected behaviour in Phase 3 on each input of the defect's kind and on an ordinary input, outside the "
     "working tree, as Phase 3 runs any fact about outside software: the language or library call the fix relies on, "
     "given that input. Write each input and what the call gave into the decision that rests on it.",
-    "- Name each input of the defect's kind in a row of the criterion that states the fix, with the output a user "
-    "expects.",
+    "- Name each input of the defect's kind in the `given` of the check that states the fix, with the output a user "
+    "expects in its `expect`, never in a row of its own.",
     "- Wrong output the fix still gives on an input of the defect's kind is the same defect, whatever fixing it takes, "
     "a new dependency included: fix it with the rest of the defect, and never list it under Risks, put its fix in Out "
     "of scope, or write an assumption that keeps it. Only the owner can accept it, by an answer recorded in the "
@@ -67,12 +66,6 @@ TEMPLATE_TEXTS = {
     "spec-project.md": SPEC_TEXT,
     "spec-prototype.md": PROTOTYPE_TEXT,
 }
-KNOWN_DEFECT_START = "- Known defect:"
-DEFECT_KIND_LINE = (
-    "- Defect's kind: a fix of wrong output whose criterion names only the inputs that showed the defect, and no "
-    "other input a real path delivers that a user expects to be treated the same way but that is built differently "
-    "underneath."
-)
 
 
 def lines_of(path):
@@ -132,12 +125,6 @@ class FixHoldsOnDefectKindTest(unittest.TestCase):
                 heading = lines.index(OUT_OF_SCOPE)
                 self.assertEqual(lines[heading + 2 : heading + 3], [placeholder(text + WIDENED)])
                 self.assertNotIn(placeholder(text), lines)
-
-    def test_spec_reviewer_checks_a_fix_on_the_defects_kind(self):
-        lines = lines_of(REVIEWER)
-        known = [i for i, line in enumerate(lines) if line.startswith(KNOWN_DEFECT_START)]
-        self.assertEqual(len(known), 1)
-        self.assertEqual(lines[known[0] + 1 : known[0] + 2], [DEFECT_KIND_LINE])
 
 
 if __name__ == "__main__":

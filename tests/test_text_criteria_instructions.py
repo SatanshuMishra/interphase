@@ -4,11 +4,12 @@ import unittest
 TEXT_CRITERION_SENTENCES = (
     "A text criterion is a criterion about the repository's own authored text: a document, a README, a changelog, a version file, or the wording of a skill, a prompt or a brief.",
     "To tell a text criterion from a behaviour criterion, ask whether a change to shipped code alone can make it fail; when it cannot, it is a text criterion.",
-    "Place a text criterion at the seam `authored-text`, which interphase reserves for text criteria and declares with `builder_runs` true, and give it acceptance lines and no test row: each line's command is a lint check the repository's lint stage runs, an existing one or one a Step adds beside the repository's other lint checks, and it exits 0 when the text is right and 1 when it is not.",
+    "Place a text criterion at the seam `authored-text`, which interphase reserves for text criteria and declares with `builder_runs` true, and give it one acceptance line and no test row: the line's command is a lint check the repository's lint stage runs, an existing one or one a Step adds beside the repository's other lint checks, and it exits 0 when the text is right and 1 when it is not.",
     "The Step that claims a text criterion lists the file of every lint check it adds and, when the lint stage names its checks one by one, the file that names them, so the check is registered there; it has an empty acceptance list when it claims only text criteria, and adds no locked path.",
     "When the repository has no lint stage, place a criterion about authored text at an ordinary seam and give it a test row like any other criterion, never at the seam `authored-text`.",
     "Start the command of a lint check a Step adds with a program already installed, such as `python3 scripts/check_changelog.py` or `sh scripts/check_changelog.sh`, because the surface probe runs before the Step adds the file.",
 )
+TEXT_CRITERION_POINTER = "Write a text criterion as Phase 4 of `${CLAUDE_PLUGIN_ROOT}/core/phases.md` says."
 ACCEPTANCE_ROW = "| `acceptance` |"
 
 
@@ -43,23 +44,34 @@ class TextCriterionInstructionsTest(unittest.TestCase):
             with self.subTest(sentence=sentence):
                 self.assertIn(sentence, body)
 
-    def test_items_guide_defines_a_text_criterion(self):
-        self.assert_defines_a_text_criterion("core/items.md", "## Interview record")
+    def test_items_guide_points_at_the_one_definition_of_a_text_criterion(self):
+        body = section("core/items.md", "## Interview record")
+        self.assertIn(TEXT_CRITERION_POINTER, body.splitlines())
+        for sentence in TEXT_CRITERION_SENTENCES:
+            with self.subTest(sentence=sentence):
+                self.assertNotIn(sentence, body)
 
     def test_phases_define_a_text_criterion(self):
         self.assert_defines_a_text_criterion("core/phases.md", "## Phase 4: Interview")
 
-    def test_feature_playbook_defines_a_text_criterion(self):
-        self.assert_defines_a_text_criterion("core/pathways/feature.md", "## Acceptance")
+    def assert_points_at_the_definition(self, relative, heading):
+        body = section(relative, heading)
+        self.assertEqual(body.splitlines().count("- " + TEXT_CRITERION_POINTER), 1)
+        for sentence in TEXT_CRITERION_SENTENCES:
+            with self.subTest(sentence=sentence):
+                self.assertNotIn(sentence, body)
 
-    def test_bug_playbook_defines_a_text_criterion(self):
-        self.assert_defines_a_text_criterion("core/pathways/bug.md", "## Acceptance")
+    def test_feature_playbook_points_at_the_definition(self):
+        self.assert_points_at_the_definition("core/pathways/feature.md", "## Acceptance")
 
-    def test_project_playbook_defines_a_text_criterion(self):
-        self.assert_defines_a_text_criterion("core/pathways/project.md", "## Acceptance")
+    def test_bug_playbook_points_at_the_definition(self):
+        self.assert_points_at_the_definition("core/pathways/bug.md", "## Acceptance")
 
-    def test_prototype_playbook_defines_a_text_criterion(self):
-        self.assert_defines_a_text_criterion("core/pathways/prototype.md", "## Acceptance")
+    def test_project_playbook_points_at_the_definition(self):
+        self.assert_points_at_the_definition("core/pathways/project.md", "## Acceptance")
+
+    def test_prototype_playbook_points_at_the_definition(self):
+        self.assert_points_at_the_definition("core/pathways/prototype.md", "## Acceptance")
 
     def test_grounding_finds_the_lint_stage(self):
         body = section("core/phases.md", "## Phase 3: Ground")
@@ -88,17 +100,6 @@ class TextCriterionInstructionsTest(unittest.TestCase):
         self.assertIn(
             "The seam `authored-text` is the one seam that is neither a part nor a meeting point: it holds the text criteria, which their acceptance lines' lint commands decide, as `${CLAUDE_PLUGIN_ROOT}/core/items.md` says.",
             body,
-        )
-
-    def test_reviewer_admits_the_reserved_seam(self):
-        bullet = only_line(read("agents/spec-reviewer.md"), "- Seams:")
-        self.assertIn(
-            "or a seam that no part and no meeting point the request changes or must cross calls for.",
-            bullet,
-        )
-        self.assertIn(
-            "The seam `authored-text` is reserved for text criteria and is never a seam no part and no meeting point calls for; report a text criterion that carries a test row, or one placed at that seam in a repository with no lint stage.",
-            bullet,
         )
 
 

@@ -12,28 +12,26 @@ AMENDMENT = "--amendment"
 RENDERED = "spec.rendered"
 CANNOT_RUN = 2
 AMENDMENT_RE = re.compile(r"[1-9][0-9]*")
-PROVES = "Acceptance criteria this Step proves:"
+PROVES = "Done-list checks this Step makes pass:"
+FAILURE_INPUTS = "Likely failure inputs, which no check tests:"
+SENTENCE_ENDS = (".", "!", "?", "\u2026")
 CARRIED = ("after", "contract_group", "type", "complexity", "file_notes", "msp")
 LINE_BREAK_RE = re.compile(r"\r\n|\r|\n")
 SEAMS_HEAD = "Seams:"
-LINES_HEAD = "Acceptance lines:"
 DRAFT_HEAD = "Its draft, to adapt to that file and name:"
 FENCE_RE = re.compile(r"`+")
 RISKS = "### Risks"
 CHECK_AUTHOR = "check-author"
 CHECK_AUTHOR_OPENING = (
     "Write the acceptance tests below before anything is built, and never write the code they test. "
+    "Each test's given and expected result are in the task of the Step its line names. "
     "Write each test in the file and under the name it lists, replacing a test the file already holds under that "
-    "name, from the given and the expected result it lists, "
-    "so that it runs its acceptance line: it fails on today's code because the behaviour is absent, "
+    "name, so that it runs its acceptance line: it fails on today's code because the behaviour is absent, "
     "and passes once the behaviour exists. Load the code under test inside each test, never at import time. "
     "Once committed, these files are locked: no builder Step may change them. "
-    "Load each module from the path its row lists after Loads, never a path you infer. "
-    "Before handing back, prove each test can pass inside the planned files: write a probe implementation only "
-    "inside the files its row lists after Its probe may write, and never commit it; run the test against it until "
-    "it passes. Prove each test fails on today's code by an assertion failure or a missing module, never by a crash "
+    "Prove each test fails on today's code by an assertion failure or a missing module, never by a crash "
     "in the harness such as a TypeError, a ReferenceError, or a collection, import-time or setup error. "
-    "A test that cannot pass against any probe inside those files is reported back as failed with the reason, "
+    "A test that cannot pass inside the files its Step may change is reported back as failed with the reason, "
     "never weakened."
 )
 
@@ -56,54 +54,22 @@ def one_line(text):
     return LINE_BREAK_RE.sub(" ", text)
 
 
-def cell(text):
-    return one_line(text).replace("|", "\\|")
-
-
 def population(test):
     return "%s cases, %s runs each, pass rate at least %s" % (test["cases"], test["runs"], test["pass_rate"])
 
 
-def columns(criterion):
-    tabled = ("Covers",) if "case_table" in criterion else ()
-    varying = ("Runs",) if "varies" in criterion else ()
-    return ("Test", "Given", "Expected") + tabled + varying
-
-
-def row(test, criterion):
-    tabled = ("; ".join(test.get(check_record.COVERS, ())) or "none",) if "case_table" in criterion else ()
-    varying = (population(test),) if "varies" in criterion else ()
-    cells = ("`%s` `%s`" % (test["file"], test["name"]), test["given"], test["expect"]) + tabled + varying
-    return "| %s |" % " | ".join(cell(text) for text in cells)
-
-
-def table(criterion):
-    names = columns(criterion)
-    head = "| %s |\n|%s" % (" | ".join(names), "---|" * len(names))
-    rows = tuple(row(test, criterion) for test in criterion["tests"])
-    return ("\n".join((head,) + rows),) if rows else ()
-
-
-def listed(head, lines):
-    return ("\n".join((head,) + lines),) if lines else ()
-
-
 def seam_line(seam):
     unrunnable = "" if seam["builder_runs"] else " The builder cannot run it."
-    return one_line(
-        "- `%s`: %s. Catches: %s. Misses: %s.%s"
-        % (
-            seam["name"],
-            seam["interface"].rstrip("."),
-            seam["catches"].rstrip("."),
-            seam["misses"].rstrip("."),
-            unrunnable,
-        )
-    )
+    return "- `%s`: %s.%s" % (seam["name"], clause(seam["interface"]), unrunnable)
 
 
 def clause(text):
     return one_line(text).rstrip(".")
+
+
+def sentence(text):
+    line = one_line(text).rstrip()
+    return line if line.endswith(SENTENCE_ENDS) else line + "."
 
 
 def line_sentence(line):
@@ -124,29 +90,53 @@ def line_sentence(line):
     )
 
 
-def seam_text(seam):
-    return one_line("Seam: `%s`, %s." % (seam["name"], seam["interface"].rstrip(".")))
+def file_and_name(test):
+    return "`%s` `%s`" % (one_line(test["file"]), one_line(test["name"]))
 
 
-def criterion_block(criterion, seams):
-    inputs = tuple(
-        "- %s (`%s`): %s" % (domain["over"], domain["name"], "; ".join(domain["classes"]))
-        for domain in criterion.get("domains", ())
+def named_test(test, criterion):
+    varying = ", " + population(test) if "varies" in criterion else ""
+    return "%s%s." % (file_and_name(test), varying)
+
+
+def line_sentences(criterion):
+    return tuple(line_sentence(line) for line in check_record.criterion_lines(criterion))
+
+
+def spec_line(criterion):
+    stated = tuple(named_test(test, criterion) for test in criterion["tests"]) + line_sentences(criterion)
+    return ("`%s`: %s" % (criterion["seam"], " ".join(stated)),) if stated else ()
+
+
+def criterion_block(criterion):
+    unproven = ("Unproven: %s." % clause(criterion["unproven"]),) if "unproven" in criterion else ()
+    parts = ("### %s %s" % (criterion["number"], criterion["title"]), criterion["text"])
+    return "\n\n".join(parts + spec_line(criterion) + unproven)
+
+
+def tested(test, criterion):
+    covers = test.get(check_record.COVERS, ())
+    return (
+        named_test(test, criterion),
+        "Given %s." % clause(test["given"]),
+        "Expect %s." % clause(test["expect"]),
+    ) + (("Covers %s." % clause("; ".join(covers)),) if covers else ())
+
+
+def task_entry(criterion, seams):
+    head = "- %s %s: %s" % (criterion["number"], clause(criterion["title"]), sentence(criterion["text"]))
+    if "unproven" in criterion:
+        reason = "Unproven, %s." % clause(criterion["unproven"])
+        return "%s %s" % (head, " ".join((reason,) + line_sentences(criterion)))
+    tests = tuple(part for test in criterion["tests"] for part in tested(test, criterion))
+    interface = clause(seams[criterion["seam"]]["interface"])
+    stated = "%s At `%s` (%s): %s" % (
+        head,
+        criterion["seam"],
+        interface,
+        " ".join(tests + line_sentences(criterion)),
     )
-    head = "Cases for %s:" % ("a security need" if criterion.get("case_table") == "security" else "a refusal")
-    unproven = ("Unproven: " + criterion["unproven"],) if "unproven" in criterion else ()
-    parts = (
-        (
-            "### %s %s" % (criterion["number"], criterion["title"]),
-            criterion["text"],
-            seam_text(seams[criterion["seam"]]),
-        )
-        + listed(LINES_HEAD, tuple("- " + line_sentence(line) for line in criterion.get("acceptance", ())))
-        + listed(head, inputs)
-        + table(criterion)
-        + unproven
-    )
-    return "\n\n".join(parts)
+    return stated + "".join(draft_block(test) for test in criterion["tests"])
 
 
 def record_errors(record_text):
@@ -219,6 +209,15 @@ def risk_errors(record, lines):
     )
 
 
+def failure_input_errors(lines):
+    return tuple(message for _, _, message in check_spec.failure_input_faults(lines))
+
+
+def failure_inputs(lines):
+    listed = tuple(line for _, line in check_spec.failure_input_lines(lines))
+    return (FAILURE_INPUTS, "\n".join(listed)) if listed else ()
+
+
 def amendment_errors(steps, amendment):
     if amendment is None or steps:
         return ()
@@ -238,8 +237,9 @@ def replace_section(spec_text, lines, start, blocks):
     return text if tail or spec_text.endswith("\n") else text.rstrip("\n")
 
 
-def task_text(step, blocks):
-    return "\n\n".join((step["task"], PROVES) + tuple(blocks[number] for number in step["criteria"]))
+def task_text(step, entries, untested):
+    checks = "\n".join(entries[number] for number in step["criteria"])
+    return "\n\n".join((step["task"], PROVES, checks) + untested)
 
 
 def acceptance(step, criteria):
@@ -270,11 +270,11 @@ def carried(step, keys):
     return tuple((key, step[key]) for key in keys if key in step)
 
 
-def item(step, criteria, blocks, source):
+def item(step, criteria, entries, untested, source):
     return dict(
         (
             ("name", step["name"]),
-            ("task", task_text(step, blocks)),
+            ("task", task_text(step, entries, untested)),
             ("files", list(step["files"])),
             ("source", dict(source)),
             ("acceptance", acceptance(step, criteria)),
@@ -306,14 +306,6 @@ def owner_steps(steps, record):
     return tuple(step for step in steps if step["name"] in owners)
 
 
-def probe_paths(test, steps):
-    return unique_values(tuple(path for step in check_record.steps_through(test["step"], steps) for path in step["files"]))
-
-
-def listed_paths(head, paths):
-    return (" %s: %s." % (head, ", ".join(paths)),) if paths else ()
-
-
 def fence(text):
     longest = max((len(run) for run in FENCE_RE.findall(text)), default=0)
     return "`" * max(3, longest + 1)
@@ -327,24 +319,8 @@ def draft_block(test):
     return "\n  %s\n%s\n%s\n%s" % (DRAFT_HEAD, mark, draft, mark)
 
 
-def row_line(test, steps):
-    base = "- `%s` `%s` (%s): given %s; expects %s." % (
-        test["file"],
-        test["name"],
-        test.get(check_record.CHECK, ""),
-        clause(test["given"]),
-        clause(test["expect"]),
-    )
-    parts = (
-        listed_paths("Loads", tuple(test.get(check_record.LOADS, ())))
-        + listed_paths("Needs", tuple(test.get(check_record.NEEDS, ())))
-        + listed_paths("Its probe may write", probe_paths(test, steps))
-    )
-    return base + "".join(parts) + draft_block(test)
-
-
-def authored_block(rows, block, steps):
-    return "\n\n".join((block, "\n".join(row_line(test, steps) for test in rows)))
+def author_line(test, criterion):
+    return "- %s: check %s, Step %s." % (file_and_name(test), criterion["number"], test["step"])
 
 
 def author_files(locked, rows, extra):
@@ -361,7 +337,7 @@ def author_group(owners, msp):
     return tuple(step for step in owners if step.get("msp") == msp)
 
 
-def check_author_item(record, steps, group, msp, label, blocks, source, extra):
+def check_author_item(record, group, msp, label, source, extra):
     names = frozenset(step["name"] for step in group)
     proved = tuple(
         (criterion, owned_rows(criterion, names))
@@ -369,10 +345,8 @@ def check_author_item(record, steps, group, msp, label, blocks, source, extra):
         if owned_rows(criterion, names)
     )
     rows = tuple(test for _, test_rows in proved for test in test_rows)
-    task = "\n\n".join(
-        (CHECK_AUTHOR_OPENING,)
-        + tuple(authored_block(test_rows, blocks[criterion["number"]], steps) for criterion, test_rows in proved)
-    )
+    tests = tuple(author_line(test, criterion) for criterion, test_rows in proved for test in test_rows)
+    task = "\n\n".join((CHECK_AUTHOR_OPENING, "\n".join(tests)))
     labelled = (("msp", label),) if label is not None else ()
     return dict(
         (
@@ -408,7 +382,7 @@ def author_label(msp, msps, steps):
     return None
 
 
-def check_author_items(record, steps, blocks, source, amendment):
+def check_author_items(record, steps, source, amendment):
     if "locked" not in record:
         return ()
     owners = owner_steps(steps, record)
@@ -417,11 +391,9 @@ def check_author_items(record, steps, blocks, source, amendment):
     return tuple(
         check_author_item(
             record,
-            steps,
             author_group(owners, msp),
             msp,
             author_label(msp, msps, steps),
-            blocks,
             source,
             extra.get(msp, frozenset()),
         )
@@ -460,18 +432,22 @@ def render(record_text, spec_text, spec_path, amendment=None):
         + amendment_errors(steps, amendment)
         + assumption_errors(steps, lines)
         + risk_errors(record, lines)
+        + failure_input_errors(lines)
     )
     if errors:
         return (errors, None, None)
     criteria = {criterion["number"]: criterion for criterion in record["criteria"]}
     by_name = {seam["name"]: seam for seam in record["seams"]}
-    blocks = {number: criterion_block(criterion, by_name) for number, criterion in criteria.items()}
-    seams = listed(SEAMS_HEAD, tuple(seam_line(seam) for seam in record["seams"]))
-    ordered = seams + tuple(blocks[criterion["number"]] for criterion in record["criteria"])
+    entries = {number: task_entry(criterion, by_name) for number, criterion in criteria.items()}
+    seams = (SEAMS_HEAD, "\n".join(seam_line(seam) for seam in record["seams"]))
+    ordered = seams + tuple(criterion_block(criterion) for criterion in record["criteria"])
     new_spec_text = replace_section(spec_text, lines, sections[0][0], ordered)
     source = {"path": spec_path, "sha256": hashlib.sha256(new_spec_text.encode("utf-8")).hexdigest()}
-    authors = check_author_items(record, steps, blocks, source, amendment)
-    items = [after_author(item(step, criteria, blocks, source), author_for(step, authors)) for step in steps]
+    authors = check_author_items(record, steps, source, amendment)
+    untested = failure_inputs(lines)
+    items = [
+        after_author(item(step, criteria, entries, untested, source), author_for(step, authors)) for step in steps
+    ]
     return ((), new_spec_text, list(authors) + items)
 
 

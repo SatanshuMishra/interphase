@@ -31,9 +31,13 @@ def load_probe_module():
     return module
 
 
+def line_id(position):
+    return "C%d.1" % (position + 1)
+
+
 def acceptance_line(position, command):
     return {
-        "id": "C1.%d" % (position + 1),
+        "id": line_id(position),
         "kind": "exact",
         "surface": {"family": "cli", "target": "python3"},
         "command": command,
@@ -47,13 +51,14 @@ def record_of(commands):
         "seams": [SEAM],
         "criteria": [
             {
-                "number": "5.1",
-                "title": "The commands run",
+                "number": "5.%d" % (position + 1),
+                "title": "The command runs",
                 "text": "WHEN a check runs, THE SYSTEM SHALL find its executables.",
                 "seam": "script-cli",
-                "acceptance": [acceptance_line(position, command) for position, command in enumerate(commands)],
+                "acceptance": [acceptance_line(position, command)],
                 "tests": [],
             }
+            for position, command in enumerate(commands)
         ],
         "steps": [],
     }
@@ -99,7 +104,7 @@ class Sandbox:
         )
         stored = json.loads(record_path.read_text(encoding="utf-8"))
         probes = {entry["check"]: entry for entry in stored.get("probes", []) if entry["probe"] == "command"}
-        return result, {command: probes.get("C1.%d" % (position + 1)) for position, command in enumerate(commands)}
+        return result, {command: probes.get(line_id(position)) for position, command in enumerate(commands)}
 
 
 class ProbeAdvisoriesTest(unittest.TestCase):

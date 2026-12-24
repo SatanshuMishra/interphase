@@ -14,9 +14,9 @@ Date: {{date}}.
 
 {{the intent lines of the decisions file, word for word, each with its id, such as - I1 Goal: <goal>}}
 
-## 3. User stories
+## 3. Likely failure inputs
 
-{{a long numbered list covering the first usable version, each as: As a <actor>, I want <feature>, so that <benefit>}}
+{{up to five inputs a user is likely to hit that no check tests, each as: - F<n> <input>: <what the product must do>, or - None}}
 
 ## 4. Decisions
 

@@ -1,6 +1,6 @@
 ---
 name: metrics
-description: Use when someone asks how interphase is performing, how its runs went, or what its interviews, checks, reviews, time or spend look like, answered from interphase's own records in the metrics store.
+description: Use when someone asks how interphase is performing, how its runs went, or what its interviews, checks, time or spend look like, answered from interphase's own records in the metrics store.
 ---
 
 # interphase metrics

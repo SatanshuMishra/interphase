@@ -22,7 +22,7 @@ SPEC_TEXT = (
     "# Demo feature\n\nPathway: feature.\n\nDate: 2026-11-16.\n\n"
     "## 1. Problem\n\nThe README lacks the route.\n\n"
     "## 2. Intent\n\n- I1 Goal: the README lists the route.\n\n"
-    "## 3. User stories\n\n1. As a reader, I want the route listed, so that I find it.\n\n"
+    "## 3. Likely failure inputs\n\n- None\n\n"
     "## 4. Decisions\n\n1. The README gains a route list.\n\n"
     "### Reuse and change\n\nReused as is: nothing.\n\n"
     "### Assumptions\n\n- None\n\n"
@@ -116,10 +116,14 @@ def run_check(record, complete):
     return check_record.check(json.dumps(record), complete=complete)
 
 
+def short_list(count):
+    return (("warning", "the done list holds %d checks; a full spec holds 5 to 20" % count),)
+
+
 class TextCriterionRecordTest(unittest.TestCase):
     def test_text_criterion_without_rows_passes_the_complete_check(self):
         record = sealed(text_only_record())
-        self.assertEqual(run_check(record, True), ())
+        self.assertEqual(run_check(record, True), short_list(1))
         self.assertEqual(run_check(record, False), ())
 
     def test_text_and_behaviour_criteria_pass_together(self):
@@ -144,7 +148,7 @@ class TextCriterionRecordTest(unittest.TestCase):
             "probes": [probe("C1.1"), probe("C2.1")],
             "outcomes": dict(OUTCOMES),
         }
-        self.assertEqual(run_check(feasible(record), True), ())
+        self.assertEqual(run_check(feasible(record), True), short_list(2))
 
     def test_text_criterion_without_feasibility_results_is_refused(self):
         record = text_only_record()

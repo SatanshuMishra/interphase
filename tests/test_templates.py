@@ -21,12 +21,16 @@ SHAPE = (
     "## 6. Out of scope",
 )
 THIRD = {
-    "spec-feature.md": "User stories",
-    "spec-prototype.md": "User stories",
-    "spec-project.md": "User stories",
+    "spec-feature.md": "Likely failure inputs",
+    "spec-prototype.md": "Likely failure inputs",
+    "spec-project.md": "Likely failure inputs",
     "spec-bug.md": "Reproduction and cause",
     "spec-brief.md": "Evidence",
 }
+FAILURE_INPUTS = (
+    "{{up to five inputs a user is likely to hit that no check tests, each as: - F<n> <input>: "
+    "<what the product must do>, or - None}}"
+)
 INTENT = "- I1 Goal: share the list with one friend\n- I2 Why: friends plan errands together\n- I3 Success: the friend opens the list\n"
 CRITERION = "### 5.1 The friend opens the list\n\nWHEN the friend opens the link THE SYSTEM SHALL show the list.\n"
 ASSUMPTION = "- Links never expire, because the user wants one link to keep working (relies on I1)."
@@ -97,6 +101,18 @@ class TemplatesTest(unittest.TestCase):
                 self.assertIn("(relies on I<n>)", text)
                 self.assertIn("`${CLAUDE_PLUGIN_ROOT}/core/practices.md`", text)
                 self.assertIn("written by the render script from the record", text)
+
+    def test_every_template_but_the_brief_asks_for_likely_failure_inputs(self):
+        for name in THIRD:
+            with self.subTest(template=name):
+                lines = (TEMPLATES / name).read_text(encoding="utf-8").splitlines()
+                self.assertEqual(lines.count(FAILURE_INPUTS), 0 if name == "spec-brief.md" else 1)
+
+    def test_the_bug_template_lists_failure_inputs_at_the_end_of_its_third_section(self):
+        lines = (TEMPLATES / "spec-bug.md").read_text(encoding="utf-8").splitlines()
+        decisions = lines.index("## 4. Decisions")
+        self.assertGreater(decisions, lines.index("## 3. Reproduction and cause"))
+        self.assertEqual(lines[decisions - 4 : decisions], ["### Likely failure inputs", "", FAILURE_INPUTS, ""])
 
     def test_a_filled_template_passes_the_spec_check(self):
         for name in THIRD:

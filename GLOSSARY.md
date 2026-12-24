@@ -45,13 +45,17 @@ _Avoid_: active plugin, current install
 The attribution of an event the hook records to the newest run of the repository whose newest event was written in the same session; such an event is marked matched session.
 _Avoid_: time window, session guess
 
-**Verdict line**:
-The last line of the spec reviewer's reply, a JSON object holding whether it approved and how many issues it wrote.
-_Avoid_: status line, review status
-
 **Owner input**:
 A name, account or approval the work needs from the user, gathered in the interview before the read-back.
 _Avoid_: user dependency, manual step
+
+**Done list**:
+The checks that say a spec's work is done, each one criterion with one acceptance line and at most one named test; a part, the Steps that share one msp, usually holds 5 to 20, and a larger part or a list under 5 is warned about at the read-back, never refused.
+_Avoid_: test plan, definition of done
+
+**Failure input**:
+An input the product is likely to meet that no check tests, written in the spec with what the product must do and carried into every builder Step's task; a spec lists at most five.
+_Avoid_: edge case, user story
 
 **Acceptance line**:
 One machine-readable statement of how a criterion is proven, in the program's K1 shape: an id C<m>.<k>, exact or judged, the surface it runs on, the command run from the repository root and what passing means.
@@ -62,7 +66,7 @@ The record's list of the test files that implement acceptance lines; the check a
 _Avoid_: frozen tests, protected files
 
 **Text criterion**:
-A criterion about the repository's own authored text, such as a README, a changelog, a version file or the wording of a skill, prompt or brief, that no change to shipped code alone can make fail; it sits at the reserved seam `authored-text` and a lint check its acceptance lines name decides it, with no test row.
+A criterion about the repository's own authored text, such as a README, a changelog, a version file or the wording of a skill, prompt or brief, that no change to shipped code alone can make fail; it sits at the reserved seam `authored-text` and the lint check its one acceptance line names decides it, with no test row.
 _Avoid_: doc test, wording test
 
 **Check author**:

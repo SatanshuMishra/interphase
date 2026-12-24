@@ -1,3 +1,4 @@
+import functools
 import importlib.util
 import os
 import pathlib
@@ -25,6 +26,11 @@ INFERRED_OPENING = "(inferred"
 INFERRED_MARKER = " (inferred)"
 RELIES = re.compile(r"\brelies on (I\d+)\b", re.IGNORECASE)
 NONE_LINE = "- None"
+FAILURE_INPUT = re.compile(r"^- F(\d+)\b")
+FAILURE_INPUT_SHAPE = re.compile(r"^- F\d+ \S.*?: \S")
+MOST_FAILURE_INPUTS = 5
+FAILURE_HEADING = re.compile(r"^#{2,3} (?:\d+\. )?Likely failure inputs\s*$")
+CONTINUATION = re.compile(r"^\s+\S")
 USAGE = "usage: check_spec.py --template TEMPLATE SPEC"
 CHECKED = "spec.checked"
 CANNOT_RUN = 2
@@ -226,6 +232,82 @@ def uncited_assumptions(lines):
     )
 
 
+def failure_section(lines):
+    boundaries = tuple(number for number, line in enumerate(lines, start=1) if UP_TO_LEVEL_THREE.match(line))
+    return tuple(
+        (offset, line.rstrip())
+        for start, heading in enumerate(lines, start=1)
+        if FAILURE_HEADING.match(heading)
+        for offset, line in enumerate(section_body(lines, start, boundaries), start=start + 1)
+    )
+
+
+def with_section_line(bullets, entry):
+    number, line = entry
+    if line.startswith("- "):
+        return bullets + ((number, line),)
+    if bullets and CONTINUATION.match(line):
+        first, text = bullets[-1]
+        return bullets[:-1] + ((first, text + " " + line.strip()),)
+    return bullets
+
+
+def failure_bullets(lines):
+    return functools.reduce(with_section_line, failure_section(lines), ())
+
+
+def failure_input_lines(lines):
+    return tuple((number, line) for number, line in failure_bullets(lines) if FAILURE_INPUT.match(line))
+
+
+def stray_failure_bullets(lines):
+    return tuple(
+        (
+            "error",
+            number,
+            "line {}: a bullet under Likely failure inputs is neither"
+            " - F<n> <input>: <what the product must do> nor - None".format(number),
+        )
+        for number, line in failure_bullets(lines)
+        if not FAILURE_INPUT.match(line) and line != NONE_LINE
+    )
+
+
+def failure_input_faults(lines):
+    found = failure_input_lines(lines)
+    numbered = tuple(
+        (number, line, int(FAILURE_INPUT.match(line).group(1)), expected)
+        for expected, (number, line) in enumerate(found, start=1)
+    )
+    surplus = tuple(
+        (
+            "error",
+            number,
+            "line {}: the spec lists {} likely failure inputs; the most is {}".format(
+                number, len(found), MOST_FAILURE_INPUTS
+            ),
+        )
+        for number, _ in found[MOST_FAILURE_INPUTS : MOST_FAILURE_INPUTS + 1]
+    )
+    misnumbered = tuple(
+        ("error", number, "line {}: failure input F{} is out of order; expected F{}".format(number, given, expected))
+        for number, _, given, expected in numbered
+        if given != expected
+    )
+    unshaped = tuple(
+        (
+            "error",
+            number,
+            "line {}: failure input F{} is not shaped - F{} <input>: <what the product must do>".format(
+                number, given, given
+            ),
+        )
+        for number, line, given, _ in numbered
+        if not FAILURE_INPUT_SHAPE.match(line)
+    )
+    return stray_failure_bullets(lines) + surplus + misnumbered + unshaped
+
+
 def vague_words(lines):
     return tuple(
         ("warning", number, "line {}: vague word {}".format(number, match.group(1)))
@@ -256,6 +338,7 @@ def check(template_text, spec_text):
         + intent_shape(spec_lines, spec_headings)
         + unknown_intent(spec_lines, spec_headings)
         + uncited_assumptions(spec_lines)
+        + failure_input_faults(spec_lines)
         + vague_words(spec_lines)
     )
 

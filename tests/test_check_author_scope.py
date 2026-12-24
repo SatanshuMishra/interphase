@@ -50,10 +50,20 @@ class CheckAuthorScopeTest(rr.RenderFixture, unittest.TestCase):
 
     def test_a_locked_helper_loaded_by_rows_of_two_msps_is_refused(self):
         source = with_helper(rr.record())
-        second = {**source["criteria"][0]["tests"][0], "file": TUNE_TEST, "step": "tune-app"}
-        criteria = [{**source["criteria"][0], "tests": source["criteria"][0]["tests"] + [second]}] + source["criteria"][1:]
-        moved = {**source, "criteria": criteria, "locked": source["locked"] + [TUNE_TEST]}
-        tuned = rr.replace_step(moved, 1, {**source["steps"][1], "msp": "second", "criteria": ["5.1", "5.2"]})
+        first = source["criteria"][0]
+        second = {
+            **first,
+            "number": "5.3",
+            "acceptance": [{**rr.APP_LINE, "id": "C3.1"}],
+            "tests": [{**first["tests"][0], "file": TUNE_TEST, "step": "tune-app", "check": "C3.1"}],
+        }
+        moved = {
+            **source,
+            "criteria": source["criteria"] + [second],
+            "locked": source["locked"] + [TUNE_TEST],
+            "probes": source["probes"] + [rr.probe("C3.1")],
+        }
+        tuned = rr.replace_step(moved, 1, {**source["steps"][1], "msp": "second", "criteria": ["5.2", "5.3"]})
         out = self.refused(tuned, rr.SPEC_TEXT)
         self.assertIn(HELPER, out)
 

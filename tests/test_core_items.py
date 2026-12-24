@@ -151,7 +151,7 @@ class CoreItemsTest(unittest.TestCase):
         rows = section(read_guide(), "## Interview record").splitlines()
         cells = {
             "seams": "`name` (lowercase kebab-case, unique), `interface` (the public interface tests observe behaviour at), `catches` (what tests there catch), `misses` (what they miss), `builder_runs` (`true` when whoever builds a Step can run tests there)",
-            "criteria": "`number` (such as `5.3`, starting with the number of the spec's Test seams section), `title`, `text`, `seam` (the name of the agreed seam its tests sit at), `acceptance` (its acceptance lines, each as `${CLAUDE_PLUGIN_ROOT}/contracts/k1-acceptance.schema.json` states it) for every criterion at a seam the builder runs, `tests` (each one row, with `file`, `name`, `given`, `expect`, `step`, when the criterion has acceptance lines `check` (the id of the acceptance line it implements), `loads` (every repository file the test imports or reads), `needs` (the files whose code must change for it to pass, each written by the row's Step or a Step it comes after) and, when every load exists at HEAD, `absent` (a `command` run with no input and the text it `shows` today), on a bug's reproduction row `draft` (the draft test in full), and, when the criterion has a case table, `covers`), `unproven` (the reason) only when no test the builder runs can prove it, `varies` (`input`, `output` or `measured`) only when the behaviour differs from run to run, and, only for security-sensitive or refusal behaviour, `case_table` (`security` or `refusal`) with `domains` (each with `name`, `over` and `classes`) for the inputs it reads; each test of a varying criterion also carries `cases`, `runs` (at least 2) and `pass_rate`",
+            "criteria": "`number` (such as `5.3`, starting with the number of the spec's Test seams section), `title`, `text`, `seam` (the name of the agreed seam its tests sit at), `acceptance` (a list of its one acceptance line, as `${CLAUDE_PLUGIN_ROOT}/contracts/k1-acceptance.schema.json` states it) for every criterion at a seam the builder runs, `tests` (a list of its one row, with `file`, `name`, `given`, `expect`, `step`, when the criterion has an acceptance line `check` (the id of the acceptance line it implements), `loads` (every repository file the test imports or reads), `needs` (the files whose code must change for it to pass, each written by the row's Step or a Step it comes after) and, when every load exists at HEAD, `absent` (a `command` run with no input and the text it `shows` today), on a bug's reproduction row `draft` (the draft test in full), and, when the criterion has a case table, `covers` (every class of its domains)), `unproven` (the reason) only when no test the builder runs can prove it, `varies` (`input`, `output` or `measured`) only when the behaviour differs from run to run, and, only for security-sensitive or refusal behaviour, `case_table` (`security` or `refusal`) with `domains` (each with `name`, `over` and `classes`) for the inputs it reads; the test of a varying criterion also carries `cases`, `runs` (at least 2) and `pass_rate`",
             "steps": "`name` (never `check-author` and never starting `check-author-`, which the render script reserves), `files`, `criteria` (the numbers its tests prove), `task` once written, `amendment` (the number of the amendment that added it) only when an amendment added it, and any optional field of the items format except `source`, `acceptance`, `spec_ref` and `role`",
             "locked": "the repository-relative path of every test file a row of a criterion with acceptance lines names, as `${CLAUDE_PLUGIN_ROOT}/contracts/k2-locked.schema.json` states it; no Step lists a locked path in its `files`",
         }
@@ -175,6 +175,12 @@ class CoreItemsTest(unittest.TestCase):
             designing,
         )
 
+    def test_items_guide_describes_a_criterion_as_one_check(self):
+        self.assertIn(
+            "A criterion is one check of the done list: one acceptance line and one test row, or one table-driven test when it covers several inputs. The record check refuses a second line or row, and warns, without refusing, about a part that holds more than 20 checks and a list that holds fewer than 5.",
+            section(read_guide(), "## Interview record").split("\n\n"),
+        )
+
     def test_items_guide_explains_case_tables(self):
         paragraphs = section(read_guide(), "## Interview record").split("\n\n")
         starts = tuple(
@@ -183,13 +189,13 @@ class CoreItemsTest(unittest.TestCase):
         self.assertEqual(len(starts), 1)
         self.assertEqual(
             paragraphs[starts[0] + 1],
-            "In a case table, each domain lists the classes of one input that the code tells apart, and each test covers some of them, named `<domain>: <class>`. The record check reports a class no row covers, domains on a criterion with no `case_table`, and a `case_table` with no domains.",
+            "In a case table, each domain lists the classes of one input that the code tells apart, and the criterion's one row covers them all, each named `<domain>: <class>`. The record check reports a class the row does not cover, domains on a criterion with no `case_table`, and a `case_table` with no domains.",
         )
 
-    def test_task_rows_are_written_literally(self):
+    def test_the_task_guide_names_what_the_render_script_adds(self):
         writing = section(read_guide(), "## Writing a task")
         self.assertIn(
-            "The render script adds each acceptance test by file and name with what it is given and what it expects, and every acceptance criterion the Step proves, word for word, after the task you write.",
+            "After the task you write, the render script adds each done-list check the Step makes pass, by its number, title and text, with its test by file and name, what the test is given and expects and its acceptance line, then the spec's likely failure inputs. The task adds what a check does not say: the public names and signatures other Steps call, and what the Step must leave as it is.",
             writing,
         )
         self.assertNotIn("Tell the builder to write every row", writing)

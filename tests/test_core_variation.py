@@ -144,7 +144,7 @@ class CoreVariationTest(unittest.TestCase):
             "`runs`",
             "`pass_rate`",
             "check_record.py",
-            "Runs cell",
+            "the check's line in the spec and in its Step's task",
         ):
             self.assertIn(needle, record, needle)
 
@@ -155,7 +155,7 @@ class CoreVariationTest(unittest.TestCase):
     def test_variation_guide_puts_population_in_the_table(self):
         text = read_variation()
         self.assertIn(
-            "Mark each varying criterion with `varies` set to `input`, `output` or `measured`. Give each of its tests `cases`, `runs` (at least 2) and `pass_rate`. `check_record.py` reports an error otherwise, and the render script writes them into the row's Runs cell.",
+            "Mark each varying criterion with `varies` set to `input`, `output` or `measured`. Give each of its tests `cases`, `runs` (at least 2) and `pass_rate`. `check_record.py` reports an error otherwise, and the render script writes them into the check's line in the spec and in its Step's task.",
             text.splitlines(),
         )
         self.assertNotIn("Population line", text)

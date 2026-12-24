@@ -196,13 +196,6 @@ def brief_record():
                         "the last row holds 5",
                         "C1.1",
                     ),
-                    report_test(
-                        "test_total_row_without_products",
-                        "total-row",
-                        "no products",
-                        "the last row holds 0",
-                        "C1.1",
-                    ),
                 ),
             ),
             criterion(
@@ -281,7 +274,7 @@ class CoreBriefTest(unittest.TestCase):
         ):
             self.assertIn(needle, switch, needle)
 
-    def test_brief_reads_back_once_and_runs_the_checkers_without_a_reviewer(self):
+    def test_brief_reads_back_once_and_runs_the_checkers(self):
         text = read(BRIEF)
         changes = section(text, "## What changes")
         self.assertIn("Every other phase and rule applies unchanged.", changes)
@@ -314,7 +307,6 @@ class CoreBriefTest(unittest.TestCase):
                 (
                     '/scripts/check_spec.py" --template "${CLAUDE_PLUGIN_ROOT}/core/templates/spec-brief.md"',
                     '/scripts/check_items.py" docs/specs/<slug>.items.json',
-                    "Do not dispatch the `interphase:spec-reviewer` agent.",
                 ),
             ),
         )
@@ -325,6 +317,7 @@ class CoreBriefTest(unittest.TestCase):
                 self.assertIn(needle, line, needle)
         self.assertNotIn("approval", bullet(changes, "- Phase 9:"))
         self.assertNotIn("check_record.py", bullet(changes, "- Phase 9:"))
+        self.assertNotIn("reviewer", bullet(changes, "- Phase 9:"))
         self.assertNotIn("unattended run in the brief lane", text)
 
     def test_brief_template_has_its_sections(self):

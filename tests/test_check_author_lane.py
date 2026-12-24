@@ -256,8 +256,11 @@ class CheckAuthorLaneTest(unittest.TestCase):
             self.assertTrue(any(ref == number or ref.startswith(number + " ") for ref in refs), refs)
         self.assertEqual(first.get("msp"), MSP)
         task = first.get("task", "")
-        for text in (TOTAL_TEXT, SUMMARY_TEXT) + SENTENCES + (ROW_A["name"], ROW_B["name"]):
-            self.assertIn(text, task)
+        for row, number, step in ((ROW_A, "5.1", "build-a"), (ROW_B, "5.2", "build-b")):
+            self.assertIn("`%s` `%s`: check %s, Step %s." % (row["file"], row["name"], number, step), task)
+        builders = by_name(items)
+        for step, sentence in zip(("build-a", "build-b"), SENTENCES):
+            self.assertIn(sentence, builders[step]["task"])
 
     def test_every_other_step_comes_after_the_check_author(self):
         with tempfile.TemporaryDirectory() as base:

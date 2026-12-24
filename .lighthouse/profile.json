@@ -57,11 +57,10 @@
       "reach": "claude --version"
     },
     {
-      "name": "scout and spec-reviewer agents",
+      "name": "scout agent",
       "kind": "Claude Code plugin subagents",
       "paths": [
-        "agents/scout.md",
-        "agents/spec-reviewer.md"
+        "agents/scout.md"
       ],
       "driver": "claude -p with --plugin-dir set to the build's worktree and --output-format stream-json --verbose; the transcript shows the Agent dispatch and its result",
       "available": true,
@@ -165,7 +164,7 @@
         "seconds": 0.014,
         "exit": 0
       },
-      "scout and spec-reviewer agents": {
+      "scout agent": {
         "seconds": 0.015,
         "exit": 0
       },

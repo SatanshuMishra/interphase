@@ -54,7 +54,14 @@ class PathwayBugTest(unittest.TestCase):
             ground,
         )
         acceptance = "\n".join(playbook_section("## Acceptance"))
-        self.assertIn("Give every place with the same fault its own test that fails before the fix.", acceptance)
+        self.assertIn(
+            "- Make the reproduction check 5.1: its test fails on the old code and passes after the fix.", acceptance
+        )
+        self.assertIn(
+            "- Make each other place the sweep finds a check of its own, or a case of one table-driven check, whose "
+            "test fails before the fix.",
+            acceptance,
+        )
 
     def test_bug_probe_ends_at_the_cause(self):
         probes = "\n".join(playbook_section("## Probes"))

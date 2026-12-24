@@ -286,9 +286,10 @@ class ReadBackLinesTest(unittest.TestCase):
         self.assertEqual(code, 0, output)
         self.assertEqual(read_code, 0, read_output)
         printed = read_output.splitlines()
-        for sentence in (EXACT_SENTENCE, JUDGED_SENTENCE):
+        for sentence, row in ((EXACT_SENTENCE, ROW_A), (JUDGED_SENTENCE, ROW_B)):
             self.assertIn("- " + sentence, printed)
-            self.assertIn("Acceptance lines:\n- " + sentence, spec_text)
+            stated = "`script-cli`: `%s` `%s`. %s" % (row["file"], row["name"], sentence)
+            self.assertIn(stated, spec_text.splitlines())
 
     def test_phase_seven_reads_back_the_script_output(self):
         phases = (repository_root() / "core" / "phases.md").read_text(encoding="utf-8")

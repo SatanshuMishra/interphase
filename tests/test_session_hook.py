@@ -210,17 +210,17 @@ class OutsideInterviewTest(unittest.TestCase):
 
 
 class AgentDispatchTest(unittest.TestCase):
-    def test_background_reviewer_launch_is_recorded(self):
+    def test_background_scout_launch_is_recorded(self):
         sandbox = HookSandbox(self)
         payload = sandbox.payload(
             "Agent",
-            {"subagent_type": "interphase:spec-reviewer", "description": "Review", "prompt": "review", "run_in_background": True},
+            {"subagent_type": "interphase:scout", "description": "Look up", "prompt": "find x", "run_in_background": True},
             tool_response={
                 "isAsync": True,
                 "status": "async_launched",
                 "agentId": "a1b2c3",
-                "description": "Review",
-                "prompt": "review",
+                "description": "Look up",
+                "prompt": "find x",
                 "outputFile": "/tmp/out",
                 "canReadOutputFile": True,
             },
@@ -229,17 +229,17 @@ class AgentDispatchTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         lines = sandbox.lines()
         self.assertEqual(lines[-1]["event"], "agent.dispatched")
-        self.assertEqual(lines[-1]["agent"], "interphase:spec-reviewer")
+        self.assertEqual(lines[-1]["agent"], "interphase:scout")
         self.assertEqual(lines[-1]["agent_id"], "a1b2c3")
         self.assertEqual(lines[-1]["matched"], "session")
         self.assertNotIn("review.done", [line["event"] for line in lines])
 
-    def test_foreground_reviewer_reply_is_a_dispatch_not_a_review(self):
+    def test_foreground_scout_reply_is_a_dispatch_not_a_review(self):
         sandbox = HookSandbox(self)
         payload = sandbox.payload(
             "Agent",
-            {"subagent_type": "interphase:spec-reviewer", "prompt": "review"},
-            tool_response={"status": "completed", "agentId": "d4e5", "content": [{"type": "text", "text": "Status: Approved\n"}]},
+            {"subagent_type": "interphase:scout", "prompt": "find x"},
+            tool_response={"status": "completed", "agentId": "d4e5", "content": [{"type": "text", "text": "x is in y"}]},
         )
         result = sandbox.run(payload)
         self.assertEqual(result.returncode, 0, result.stderr)

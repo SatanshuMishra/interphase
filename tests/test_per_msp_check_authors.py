@@ -20,15 +20,10 @@ OUTCOMES = {"store": "/var/empty/trajectories.jsonl", "entries": 0, "repeated": 
 ROW_A_NAME = "test_a_total_is_returned_unchanged"
 ROW_B_NAME = "test_b_summary_names_each_failure"
 ROW_C_NAME = "test_c_report_lists_every_total"
-PROBE_SENTENCE = (
-    "write a probe implementation only inside the files its row lists after Its probe may write, and never commit it"
-)
 FAILURE_SENTENCE = (
     "fails on today's code by an assertion failure or a missing module, never by a crash in the harness "
     "such as a TypeError, a ReferenceError, or a collection, import-time or setup error"
 )
-ROW_B_ENDING = "Loads: src/a.py, src/b.py. Needs: src/b.py. Its probe may write: src/a.py, src/b.py."
-PROBE_HEAD = "Its probe may write: "
 DRAFT = "def test_a_total_is_returned_unchanged():\n    assert total_of(3) == 3\n"
 FENCED_DRAFT = "```python\nassert total_of(3) == 3\n```\n"
 DRAFT_HEAD = "\n  Its draft, to adapt to that file and name:\n"
@@ -184,12 +179,6 @@ def error_lines(output):
     return [text for text in output.splitlines() if text.startswith("error: ")]
 
 
-def row_line(task, file, name):
-    head = "- `%s` `%s`" % (file, name)
-    found = [text for text in task.splitlines() if text.startswith(head)]
-    return found[0] if found else ""
-
-
 class RenderCase(unittest.TestCase):
     def setUp(self):
         holder = tempfile.TemporaryDirectory()
@@ -256,26 +245,11 @@ class RenderCase(unittest.TestCase):
         return self.run_script([script_path("check_items.py"), path])
 
 
-class ProbeInstructionTest(RenderCase):
-    def author_task(self):
+class AuthorTaskTest(RenderCase):
+    def test_the_task_requires_an_assertion_failure_today(self):
         found = authors(self.items(feasible(ordered_record())))
         self.assertEqual(len(found), 1, found)
-        return found[0]["task"]
-
-    def test_each_row_lists_the_files_its_probe_may_write(self):
-        task = self.author_task()
-        line_b = row_line(task, "tests/test_b.py", ROW_B_NAME)
-        self.assertTrue(line_b.endswith(" " + ROW_B_ENDING), line_b)
-        line_a = row_line(task, "tests/test_a.py", ROW_A_NAME)
-        self.assertIn(PROBE_HEAD, line_a)
-        probe_files = line_a.split(PROBE_HEAD, 1)[1]
-        self.assertIn("src/a.py", probe_files)
-        self.assertNotIn("src/b.py", probe_files)
-
-    def test_the_task_requires_a_passing_probe_and_an_assertion_failure_today(self):
-        task = self.author_task()
-        self.assertIn(PROBE_SENTENCE, task)
-        self.assertIn(FAILURE_SENTENCE, task)
+        self.assertIn(FAILURE_SENTENCE, found[0]["task"])
 
 
 class DraftRowTest(RenderCase):
@@ -285,18 +259,16 @@ class DraftRowTest(RenderCase):
         rows = [{**first["tests"][0], "draft": draft}] + first["tests"][1:]
         return feasible({**record, "criteria": [{**first, "tests": rows}] + record["criteria"][1:]})
 
-    def test_the_check_author_receives_a_rows_draft_in_full(self):
+    def test_the_owning_step_receives_a_rows_draft_in_full(self):
         items = self.items(self.drafted(DRAFT))
-        task = authors(items)[0]["task"]
-        line_a = row_line(task, "tests/test_a.py", ROW_A_NAME)
-        self.assertTrue(line_a, task)
-        self.assertIn(line_a + DRAFT_HEAD + "```\n" + DRAFT.rstrip("\n") + "\n```", task)
+        fenced = DRAFT_HEAD + "```\n" + DRAFT.rstrip("\n") + "\n```"
+        self.assertTrue(by_name(items)["build-a"]["task"].endswith("it passes when the test passes." + fenced))
         for entry in items:
-            if entry.get("role") != ROLE:
+            if entry["name"] != "build-a":
                 self.assertNotIn("assert total_of(3) == 3", entry["task"], entry["name"])
 
     def test_a_draft_that_holds_a_fence_gets_a_longer_one(self):
-        task = authors(self.items(self.drafted(FENCED_DRAFT)))[0]["task"]
+        task = by_name(self.items(self.drafted(FENCED_DRAFT)))["build-a"]["task"]
         self.assertIn(DRAFT_HEAD + "````\n" + FENCED_DRAFT.rstrip("\n") + "\n````", task)
 
 
@@ -314,7 +286,8 @@ class AmendedRowTest(RenderCase):
         found = authors(items)
         self.assertEqual(len(found), 1, found)
         self.assertIn("tests/test_a.py", found[0]["files"])
-        self.assertIn("the report shows the corrected total", row_line(found[0]["task"], "tests/test_a.py", ROW_A_NAME))
+        self.assertIn("- `tests/test_a.py` `%s`: check 5.1, Step build-c." % ROW_A_NAME, found[0]["task"].splitlines())
+        self.assertIn("Expect the report shows the corrected total.", by_name(items)["build-c"]["task"])
 
 
 class PerMspRenderTest(RenderCase):
