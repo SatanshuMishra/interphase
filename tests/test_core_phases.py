@@ -333,6 +333,7 @@ class CorePhasesTest(unittest.TestCase):
         amend = phase_body("## Amend a spec")
         for phrase in (
             "A record where a criterion holds more than one acceptance line or test row was written by an earlier release and is not amended: start a new spec for the missed case and name the old one in its Problem section.",
+            "before the spec check, put that section from the pathway's template in place of its User stories section, with `- None` when the amendment names no such input.",
             "Correct the `given` and `expect` of the check a missed case belongs to",
             "Add a check only for a behaviour no check states, and keep its part within the size phase 4 gives.",
             "Fill every gap from the intent as the section After the interview says",

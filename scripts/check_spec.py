@@ -1,3 +1,4 @@
+import functools
 import importlib.util
 import os
 import pathlib
@@ -28,6 +29,8 @@ NONE_LINE = "- None"
 FAILURE_INPUT = re.compile(r"^- F(\d+)\b")
 FAILURE_INPUT_SHAPE = re.compile(r"^- F\d+ \S.*?: \S")
 MOST_FAILURE_INPUTS = 5
+FAILURE_HEADING = re.compile(r"^#{2,3} (?:\d+\. )?Likely failure inputs\s*$")
+CONTINUATION = re.compile(r"^\s+\S")
 USAGE = "usage: check_spec.py --template TEMPLATE SPEC"
 CHECKED = "spec.checked"
 CANNOT_RUN = 2
@@ -229,21 +232,44 @@ def uncited_assumptions(lines):
     )
 
 
-def seam_section_lines(lines):
-    boundaries = level_two_lines(lines)
-    return frozenset(
-        number
-        for start, _ in seam_sections(numbered_headings(lines))
-        for number, _ in enumerate(section_body(lines, start, boundaries), start=start + 1)
+def failure_section(lines):
+    boundaries = tuple(number for number, line in enumerate(lines, start=1) if UP_TO_LEVEL_THREE.match(line))
+    return tuple(
+        (offset, line.rstrip())
+        for start, heading in enumerate(lines, start=1)
+        if FAILURE_HEADING.match(heading)
+        for offset, line in enumerate(section_body(lines, start, boundaries), start=start + 1)
     )
 
 
+def with_section_line(bullets, entry):
+    number, line = entry
+    if line.startswith("- "):
+        return bullets + ((number, line),)
+    if bullets and CONTINUATION.match(line):
+        first, text = bullets[-1]
+        return bullets[:-1] + ((first, text + " " + line.strip()),)
+    return bullets
+
+
+def failure_bullets(lines):
+    return functools.reduce(with_section_line, failure_section(lines), ())
+
+
 def failure_input_lines(lines):
-    rendered = seam_section_lines(lines)
+    return tuple((number, line) for number, line in failure_bullets(lines) if FAILURE_INPUT.match(line))
+
+
+def stray_failure_bullets(lines):
     return tuple(
-        (number, line.rstrip())
-        for number, line in enumerate(lines, start=1)
-        if number not in rendered and FAILURE_INPUT.match(line)
+        (
+            "error",
+            number,
+            "line {}: a bullet under Likely failure inputs is neither"
+            " - F<n> <input>: <what the product must do> nor - None".format(number),
+        )
+        for number, line in failure_bullets(lines)
+        if not FAILURE_INPUT.match(line) and line != NONE_LINE
     )
 
 
@@ -279,7 +305,7 @@ def failure_input_faults(lines):
         for number, line, given, _ in numbered
         if not FAILURE_INPUT_SHAPE.match(line)
     )
-    return surplus + misnumbered + unshaped
+    return stray_failure_bullets(lines) + surplus + misnumbered + unshaped
 
 
 def vague_words(lines):

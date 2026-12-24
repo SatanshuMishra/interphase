@@ -14,6 +14,7 @@ CANNOT_RUN = 2
 AMENDMENT_RE = re.compile(r"[1-9][0-9]*")
 PROVES = "Done-list checks this Step makes pass:"
 FAILURE_INPUTS = "Likely failure inputs, which no check tests:"
+SENTENCE_ENDS = (".", "!", "?", "\u2026")
 CARRIED = ("after", "contract_group", "type", "complexity", "file_notes", "msp")
 LINE_BREAK_RE = re.compile(r"\r\n|\r|\n")
 SEAMS_HEAD = "Seams:"
@@ -64,6 +65,11 @@ def seam_line(seam):
 
 def clause(text):
     return one_line(text).rstrip(".")
+
+
+def sentence(text):
+    line = one_line(text).rstrip()
+    return line if line.endswith(SENTENCE_ENDS) else line + "."
 
 
 def line_sentence(line):
@@ -118,13 +124,13 @@ def tested(test, criterion):
 
 
 def task_entry(criterion, seams):
-    head = "- %s %s" % (criterion["number"], clause(criterion["title"]))
+    head = "- %s %s: %s" % (criterion["number"], clause(criterion["title"]), sentence(criterion["text"]))
     if "unproven" in criterion:
-        reason = "unproven, %s." % clause(criterion["unproven"])
-        return "%s: %s" % (head, " ".join((reason,) + line_sentences(criterion)))
+        reason = "Unproven, %s." % clause(criterion["unproven"])
+        return "%s %s" % (head, " ".join((reason,) + line_sentences(criterion)))
     tests = tuple(part for test in criterion["tests"] for part in tested(test, criterion))
     interface = clause(seams[criterion["seam"]]["interface"])
-    stated = "%s, at `%s` (%s): %s" % (
+    stated = "%s At `%s` (%s): %s" % (
         head,
         criterion["seam"],
         interface,

@@ -391,6 +391,37 @@ class FailureInputsTest(SpecFixture, unittest.TestCase):
         spec = self.listed("- None", seams="\n- F7 a flag\n\n## 6. Out of scope\n\nCurrency.\n")
         self.assertEqual(self.checked(spec), (0, []))
 
+    def test_only_lines_under_the_heading_are_failure_inputs(self):
+        spec = "## 4. Decisions\n\n- F5 reloads the list.\n- F1 opens help: the panel shows.\n\n" + self.listed("- None")
+        self.assertEqual(self.checked(spec), (0, []))
+        self.assertEqual(self.load().failure_input_lines(tuple(spec.splitlines())), ())
+
+    def test_a_wrapped_line_is_read_whole(self):
+        spec = self.listed("- F1 An empty list: the total is 0 and", "  no error shows.", "- F2 A second click: nothing is charged.")
+        self.assertEqual(self.checked(spec), (0, []))
+        self.assertEqual(
+            self.load().failure_input_lines(tuple(spec.splitlines())),
+            ((3, "- F1 An empty list: the total is 0 and no error shows."), (5, "- F2 A second click: nothing is charged.")),
+        )
+
+    def test_a_bullet_that_is_no_numbered_input_is_an_error(self):
+        for line in ("- An empty list: the total is 0.", "- **F1** An empty list: the total is 0."):
+            with self.subTest(line=line):
+                self.assertEqual(
+                    self.checked(self.listed(line)),
+                    (
+                        1,
+                        [
+                            "error: line 3: a bullet under Likely failure inputs is neither"
+                            " - F<n> <input>: <what the product must do> nor - None"
+                        ],
+                    ),
+                )
+
+    def test_the_bug_templates_heading_is_read(self):
+        spec = "### Likely failure inputs\n\n- F2 An empty list: the total is 0.\n\n## 5. Test seams\n\n### 5.1 Holds\n"
+        self.assertEqual(self.checked(spec), (1, ["error: line 3: failure input F2 is out of order; expected F1"]))
+
 
 if __name__ == "__main__":
     unittest.main()

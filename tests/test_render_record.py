@@ -51,11 +51,17 @@ RENDERED_SPEC = (
     REQUEST + "## 5. Test seams\n\n" + SEAMS_LIST + "\n\n" + BLOCK_5_1 + "\n\n" + BLOCK_5_2 + "\n\n" + TAIL
 )
 PROVES = "Done-list checks this Step makes pass:"
-ENTRY_5_1_HEAD = "- 5.1 The total adds up, at `unit-tests` (the total_of function in src/app.py): "
+ENTRY_5_1_HEAD = (
+    "- 5.1 The total adds up: Given a total, when the app returns it, then it is unchanged. "
+    "At `unit-tests` (the total_of function in src/app.py): "
+)
 ENTRY_5_1 = (
     ENTRY_5_1_HEAD + "`tests/test_app.py` `test_total`. Given a total of 3. Expect 3 is returned. " + APP_SENTENCE
 )
-ENTRY_5_2 = "- 5.2 The total shows on the phone: unproven, needs the phone."
+ENTRY_5_2 = (
+    "- 5.2 The total shows on the phone: The total appears on the phone within a second" + ELLIPSIS + " "
+    "Unproven, needs the phone."
+)
 AUTHOR_LINE = "- `tests/test_app.py` `test_total`: check 5.1, Step build-app."
 ROW = {
     "file": "tests/test_app.py",
@@ -515,7 +521,7 @@ class SeamRenderTest(RenderFixture, unittest.TestCase):
             "`unit-tests`: `tests/test_app.py` `test_total_is_shown`. " + APP_SENTENCE.replace("C1.1", "C3.1"),
         )
         task = {step["name"]: step["task"] for step in json.loads(items_text)}["build-app"]
-        self.assertEqual(task.count("at `unit-tests` (the total_of function in src/app.py): "), 2)
+        self.assertEqual(task.count("At `unit-tests` (the total_of function in src/app.py): "), 2)
 
 
 class LineSentenceTest(RenderFixture, unittest.TestCase):
@@ -571,7 +577,8 @@ class CaseTableRenderTest(RenderFixture, unittest.TestCase):
             HEAD_5_1 + "`unit-tests`: " + APP_SENTENCE + "\n\nUnproven: the rate comes from a live exchange.",
         )
         self.assertIn(
-            "- 5.1 The total adds up: unproven, the rate comes from a live exchange. " + APP_SENTENCE,
+            "- 5.1 The total adds up: Given a total, when the app returns it, then it is unchanged. "
+            "Unproven, the rate comes from a live exchange. " + APP_SENTENCE,
             self.tasks_of(source)["build-app"],
         )
 
@@ -580,7 +587,8 @@ class CaseTableRenderTest(RenderFixture, unittest.TestCase):
         source = first_seam(source, name="authored-text", interface="the repository's own text")
         self.assertEqual(self.block_of(source, "5.1"), HEAD_5_1 + "`authored-text`: " + APP_SENTENCE)
         self.assertIn(
-            "- 5.1 The total adds up, at `authored-text` (the repository's own text): " + APP_SENTENCE,
+            "- 5.1 The total adds up: Given a total, when the app returns it, then it is unchanged. "
+            "At `authored-text` (the repository's own text): " + APP_SENTENCE,
             self.tasks_of(source)["build-app"],
         )
 
@@ -597,7 +605,7 @@ class DoneListRenderTest(RenderFixture, unittest.TestCase):
         self.assertEqual(block.count("`tests/test_app.py` `test_total`"), 1)
         self.assertEqual(tasks["build-app"].count(ROW["given"]), 1)
         self.assertEqual(tasks["build-app"].count(ROW["expect"]), 1)
-        self.assertNotIn(text, tasks["build-app"])
+        self.assertEqual(tasks["build-app"].count(text), 1)
         author = tasks["check-author-first"]
         self.assertEqual(author.count("`test_total`"), 1)
         self.assertNotIn(ROW["given"], author)

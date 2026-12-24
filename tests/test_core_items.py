@@ -195,7 +195,7 @@ class CoreItemsTest(unittest.TestCase):
     def test_the_task_guide_names_what_the_render_script_adds(self):
         writing = section(read_guide(), "## Writing a task")
         self.assertIn(
-            "After the task you write, the render script adds each done-list check the Step makes pass, by its number and title, with its test by file and name, what the test is given and expects and its acceptance line, then the spec's likely failure inputs. It leaves out the criterion's text, so state the behaviour in the task.",
+            "After the task you write, the render script adds each done-list check the Step makes pass, by its number, title and text, with its test by file and name, what the test is given and expects and its acceptance line, then the spec's likely failure inputs. The task adds what a check does not say: the public names and signatures other Steps call, and what the Step must leave as it is.",
             writing,
         )
         self.assertNotIn("Tell the builder to write every row", writing)
