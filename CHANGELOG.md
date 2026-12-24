@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.24.0
+
+- A check of the done list is one criterion with one acceptance line and one test row; a check that covers several inputs is one table-driven test. `check_record.py` reports a criterion with more as an error.
+- A part usually holds 5 to 20 checks. A larger part, or a spec with fewer than 5, draws a warning the read-back shows, and is never refused.
+- The spec and the items file state each check once. A builder Step's task lists each check it makes pass by number, title and text, with its test, what the test is given and expects and its acceptance line; the check author's task names each locked test and its Step.
+- A spec lists up to five likely failure inputs under its own heading, each as `- F<n> <input>: <what the product must do>`, and every builder task ends with them. A wrapped line is read whole, and a bullet under that heading that is no numbered input is an error.
+- Phase 4 writes what a test is given and what it expects as what the test measures: each value, place, unit and comparison.
+- The spec reviewer agent, its verdict handling and its figures in the run summary are removed. The scripts that check the record, the spec and the items file run before the read-back, as before.
+- A record an earlier release wrote with more than one acceptance line or test row for a criterion is not amended; a new spec covers the missed case. The record, items, acceptance-line and locked-list formats are unchanged. `docs/adr/0012` holds the reasons.
+
 ## 0.23.0
 
 - A full-lane request is interviewed whenever a person is present, even when it says to work autonomously; that instruction now means working without stopping once the read-back is approved. Only `HARNESS_UNATTENDED=1` or the line `Lane: standard.`, which the pipeline's run skill adds for its standard lane, makes a run unattended, and an unattended run ends each intent line it infers with a space and `(inferred)`.
