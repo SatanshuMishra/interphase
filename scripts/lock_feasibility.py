@@ -1,6 +1,7 @@
 import decimal
 import fnmatch
 import importlib.util
+import itertools
 import json
 import os
 import pathlib
@@ -42,6 +43,22 @@ TEST_PATTERNS = {
     **{extension: SCRIPT_TEST_RE for extension in SCRIPT_EXTENSIONS},
 }
 QUOTED_RE = re.compile(r"'([^'\n]*)'|\"([^\"\n]*)\"")
+LITERAL = r"""'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`"""
+LITERAL_RE = re.compile(LITERAL)
+LITERALS = r"((?:(?:%s)[\s+]*)+)" % LITERAL
+SCRIPT_NAME_RE = re.compile(
+    r"^\s*(?:it|test)(?:\.(?:only|skip|each|concurrent|failing|fails|todo))*\s*"
+    r"(?:\((?:[^()\n]|\([^()\n]*\))*\)\s*|`[^`]*`\s*)?\(\s*" + LITERALS,
+    re.MULTILINE,
+)
+NAME_PATTERNS = {
+    ".py": re.compile(r"^\s*(?:async\s+)?def\s+(test\w*)\s*\(", re.MULTILINE),
+    ".dart": re.compile(r"^\s*(?:test|testWidgets)\s*\(\s*" + LITERALS, re.MULTILINE),
+    ".go": re.compile(r"^func\s+(Test\w*)\s*\(", re.MULTILINE),
+    **{extension: SCRIPT_NAME_RE for extension in SCRIPT_EXTENSIONS},
+}
+ESCAPED_RE = re.compile(r"\\(.)", re.DOTALL)
+TESTS_FOLDER = "__tests__"
 
 
 def load_sibling(name):
@@ -450,10 +467,42 @@ def tested_stem(test):
     return next((bare[: -len(suffix)] for suffix in TEST_SUFFIXES if bare.endswith(suffix)), bare)
 
 
+def plain(stem):
+    return stem.replace("-", "_").lower()
+
+
 def is_named_for(test, product):
-    stem = file_stem(product)
-    rest = tested_stem(test)
+    stem = plain(file_stem(product))
+    rest = plain(tested_stem(test))
     return stem not in GENERIC_STEMS and (rest == stem or rest.startswith(tuple(stem + joint for joint in STEM_JOINTS)))
+
+
+def is_named_test(path):
+    parts = path.split("/")
+    return (
+        TESTS_FOLDER in parts[:-1]
+        or any(fnmatch.fnmatchcase(parts[-1], pattern) for pattern in TEST_NAMES)
+        or file_stem(path).endswith(TEST_SUFFIXES)
+    )
+
+
+def same_language(path, other):
+    one, two = file_extension(path), file_extension(other)
+    return one == two or (one in SCRIPT_EXTENSIONS and two in SCRIPT_EXTENSIONS)
+
+
+def folders_shared(test, product):
+    beside = tuple(part for part in test.split("/")[:-1] if part not in TEST_FOLDERS)
+    pairs = zip(reversed(beside), reversed(product.split("/")[:-1]))
+    return sum(1 for _ in itertools.takewhile(lambda pair: pair[0] == pair[1], pairs))
+
+
+def owners(test, products):
+    named = tuple(product for product in products if is_named_for(test, product))
+    longest = max((len(file_stem(product)) for product in named), default=0)
+    closest = tuple(product for product in named if len(file_stem(product)) == longest)
+    nearest = max((folders_shared(test, product) for product in closest), default=0)
+    return frozenset(product for product in closest if folders_shared(test, product) == nearest)
 
 
 def tested_files(row, steps, at_head):
@@ -467,20 +516,45 @@ def tested_files(row, steps, at_head):
 
 
 def home_candidates(row, steps, at_head):
-    products = tested_files(row, steps, at_head)
-    stems = frozenset(file_stem(product) for product in products)
-    found = tuple(
+    products = frozenset(posixpath.normpath(product) for product in tested_files(row, steps, at_head))
+    stems = frozenset(plain(file_stem(product)) for product in products)
+    named = tuple(
         test
         for test in at_head
-        if is_test_file(test)
-        and file_extension(test) == file_extension(row["file"])
+        if is_named_test(test)
+        and same_language(test, row["file"])
         and any(is_named_for(test, product) for product in products)
     )
-    return tuple(sorted(found, key=lambda test: (tested_stem(test) not in stems, test)))
+    code = tuple(path for path in at_head if not is_test_file(path))
+    found = tuple(
+        test
+        for test in named
+        if products & owners(test, products | frozenset(path for path in code if same_language(path, test)))
+    )
+    return tuple(sorted(found, key=lambda test: (plain(tested_stem(test)) not in stems, test)))
 
 
-def holds_test(text, name):
-    return any(has_word(text, form) for form in row_homes.name_forms(name))
+def unquoted(literals):
+    return "".join(ESCAPED_RE.sub(r"\1", literal[1:-1]) for literal in LITERAL_RE.findall(literals))
+
+
+def test_names(path, text):
+    pattern = NAME_PATTERNS.get(file_extension(path))
+    if pattern is None:
+        return None
+    names = pattern.findall(text)
+    return tuple(names if file_extension(path) in (".py", ".go") else (unquoted(name) for name in names))
+
+
+def names_test(name, held):
+    return row_homes.same_test(name, held) or name.endswith(" " + held)
+
+
+def holds_test(path, text, name):
+    held = test_names(path, text)
+    if held is None:
+        return any(has_word(text, form) for form in row_homes.name_forms(name))
+    return any(names_test(name, other) for other in held)
 
 
 def test_count(path, text):
@@ -496,7 +570,8 @@ def existing_place(row, entries, root):
     merges = row_homes.merges_of(row["file"], entries)
     if any(row_homes.same_test(row["name"], merge["into"]) for merge in merges):
         return row_homes.EXISTING_TEST
-    return row_homes.EXISTING_TEST if holds_test(home_text(root, row["file"]), row["name"]) else row_homes.NEW_TEST
+    held = holds_test(row["file"], home_text(root, row["file"]), row["name"])
+    return row_homes.EXISTING_TEST if held else row_homes.NEW_TEST
 
 
 def named_candidates(candidates):
@@ -559,20 +634,32 @@ def shape_faults(data, homes_name):
 
 def merge_head_faults(entry, rows, text):
     path = entry["file"]
+    merges = entry[row_homes.MERGE]
+    named = tuple(name for merge in merges for name in merge["tests"])
     unheld = tuple(
-        (path, "merge names %s, which the file does not hold at HEAD" % name)
-        for merge in entry[row_homes.MERGE]
-        for name in merge["tests"]
-        if not holds_test(text, name)
+        (path, "merge names %s, which is not a test the file holds at HEAD" % name)
+        for name in named
+        if not holds_test(path, text, name)
+    )
+    repeated = tuple(
+        (path, "merge names %s in two merges" % name)
+        for position, name in enumerate(named)
+        if name not in named[:position] and name in named[position + 1 :] and holds_test(path, text, name)
+    )
+    unlisted = tuple(
+        (path, "merge puts tests into %s, which the file holds at HEAD; list it among the tests merged" % merge["into"])
+        for merge in merges
+        if holds_test(path, text, merge["into"])
+        and not any(row_homes.same_test(merge["into"], name) for name in merge["tests"])
     )
     merged_away = tuple(
         (path, "merge takes away the row's test %s; name %s as the row's test" % (row["name"], merge["into"]))
-        for merge in entry[row_homes.MERGE]
+        for merge in merges
         for row in rows
         if not row_homes.same_test(row["name"], merge["into"])
         and any(row_homes.same_test(row["name"], name) for name in merge["tests"])
     )
-    return unheld + merged_away
+    return unheld + repeated + unlisted + merged_away
 
 
 def head_faults(entry, rows, at_head, root):
@@ -594,8 +681,7 @@ def entry_head_faults(entry, rows, judged, at_head, root):
     path = entry["file"]
     if not rows_of(path, rows):
         return ((path, "it is listed, and no row names it"),)
-    own = rows_of(path, judged)
-    return head_faults(entry, own, at_head, root) if own else ()
+    return head_faults(entry, rows_of(path, rows), at_head, root) if rows_of(path, judged) else ()
 
 
 def repeated_entry_faults(entries):

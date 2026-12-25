@@ -26,7 +26,7 @@ CHECK_AUTHOR_OPENING = (
     "Write the acceptance tests below before anything is built, and never write the code they test. "
     "Each test's given and expected result are in the task of the Step its line names. "
     "Write each test in the file and under the name it lists, replacing a test the file already holds under that "
-    "name, so that it runs its acceptance line: it fails on today's code because the behaviour is absent, "
+    "name unless its line says it is an existing test, so that it runs its acceptance line: it fails on today's code because the behaviour is absent, "
     "and passes once the behaviour exists. Load the code under test inside each test, never at import time. "
     "Once committed, these files are locked: no builder Step may change them. "
     "Prove each test fails on today's code by an assertion failure or a missing module, never by a crash "
@@ -37,7 +37,7 @@ CHECK_AUTHOR_OPENING = (
 EXISTING_FILE_RULE = (
     "A test whose line says it goes into an existing file changes nothing else in that file, "
     "apart from the merges this task lists. "
-    "When its line says it is an existing test, add rows to that test in place of replacing it."
+    "When its line says it is an existing test, add the rows this check needs to that test and keep the rows it has."
 )
 MERGE_HEAD = "Merge these tests before you add any test or row:"
 MERGE_RULE = (

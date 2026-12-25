@@ -55,6 +55,12 @@ TOTAL_TESTS_TEXT = (
 )
 DECLARED_DISTINCT = {"file": TOTAL_TESTS, "distinct": "one reads a list and the other a stream"}
 MERGED_ONE_TWO = {"into": "test_counts", "tests": ["test_one", "test_two"]}
+DART_TESTS = "test/total_test.dart"
+DART_TESTS_TEXT = (
+    "void main() {\n  group('Total', () {\n    test('adds one', () {\n      expect(total(1), 1);\n    });\n"
+    "    test('doesn\\'t add blanks', () {});\n    test(\n      'adds '\n      'two',\n      () {},\n    );\n  });\n}\n"
+)
+DART_DISTINCT = {"file": DART_TESTS, "distinct": "each reads its own input"}
 ROW_OF_EXISTING = "a row of an existing test"
 TEST_IN_EXISTING = "a new test in an existing file"
 IN_NEW_FILE = "a new test file"
@@ -521,8 +527,15 @@ class HomeCase(FeasibilityCase):
 
 class RowPlaceTest(HomeCase):
     def test_each_row_is_placed_by_what_head_holds(self):
-        extra = ((TOTAL_TESTS, TOTAL_TESTS_TEXT),)
+        extra = ((TOTAL_TESTS, TOTAL_TESTS_TEXT), (DART_TESTS, DART_TESTS_TEXT))
         for path, name, homes, place in (
+            (DART_TESTS, "adds one", [DART_DISTINCT], ROW_OF_EXISTING),
+            (DART_TESTS, "doesn't add blanks", [DART_DISTINCT], ROW_OF_EXISTING),
+            (DART_TESTS, "adds two", [DART_DISTINCT], ROW_OF_EXISTING),
+            (DART_TESTS, "Total adds one", [DART_DISTINCT], ROW_OF_EXISTING),
+            (DART_TESTS, "Total", [DART_DISTINCT], TEST_IN_EXISTING),
+            (DART_TESTS, "rounds 2.1", [DART_DISTINCT], TEST_IN_EXISTING),
+            (TOTAL_TESTS, "unittest", [DECLARED_DISTINCT], TEST_IN_EXISTING),
             (TOTAL_TESTS, "test_one", [DECLARED_DISTINCT], ROW_OF_EXISTING),
             (TOTAL_TESTS, "Total.test_one", [DECLARED_DISTINCT], ROW_OF_EXISTING),
             (TOTAL_TESTS, "Total::test_one", [DECLARED_DISTINCT], ROW_OF_EXISTING),
@@ -547,6 +560,19 @@ class RowPlaceTest(HomeCase):
             ("spec with a dot", "web/new.spec.ts", ["web/cart.ts"], named("web/cart.ts", "web/cart.sum.spec.ts"), True),
             ("underscore spec", "spec/new_spec.rb", ["lib/cart.rb"], named("lib/cart.rb", "spec/cart_spec.rb"), True),
             ("the step's files when needs is empty", ROW_FILE, [], named(TOTAL, "tests/test_total.py"), True),
+            ("a hyphen in the code's name", ROW_FILE, ["src/lock-check.py"], named("src/lock-check.py", "tests/test_lock_check.py"), True),
+            ("another script extension", "web/new.test.tsx", ["web/cart.tsx"], named("web/cart.tsx", "web/cart.test.ts"), True),
+            ("the tests folder of scripts", "web/__tests__/new.ts", ["web/cart.ts"], named("web/cart.ts", "web/__tests__/cart.ts"), True),
+            ("a test of other code with a longer name", ROW_FILE, [TOTAL], named(TOTAL, "tests/test_total_io.py", "src/total_io.py"), False),
+            (
+                "a test of the same name in another folder",
+                "test/a/new_test.dart",
+                ["lib/a/x.dart"],
+                named("lib/a/x.dart", "test/b/x_test.dart", "lib/b/x.dart"),
+                False,
+            ),
+            ("a helper beside the tests", ROW_FILE, [TOTAL], named(TOTAL, "tests/total_fixture.py"), False),
+            ("the code a row needs, not its step's other files", ROW_FILE, [EXTRA], named(EXTRA, "tests/test_total.py"), False),
             ("another word", ROW_FILE, [TOTAL], named(TOTAL, "tests/test_totals.py"), False),
             ("another extension", ROW_FILE, [TOTAL], named(TOTAL, "tests/total.test.ts"), False),
             ("a generic name", ROW_FILE, ["src/utils.py"], named("src/utils.py", "tests/test_utils.py"), False),
@@ -624,14 +650,21 @@ class HomesFileTest(HomeCase):
                 )
 
     def test_a_declaration_that_disagrees_with_an_existing_file_is_refused(self):
+        text = TOTAL_TESTS_TEXT + "\n    def test_three(self):\n        pass\n"
         for name, homes, said in (
+            (ROW_NAME, [merged({"into": "test_a", "tests": ["import", "pass"]})], "import, which is not a test"),
+            (ROW_NAME, [merged(MERGED_ONE_TWO, {"into": "test_b", "tests": ["test_two", "test_three"]})], "test_two in two merges"),
+            (ROW_NAME, [merged({"into": "test_three", "tests": ["test_one", "test_two"]})], "list it among the tests merged"),
             (ROW_NAME, [{"file": TOTAL_TESTS, "new": "it starts a server"}], "at HEAD"),
             (ROW_NAME, [merged({"into": "test_a", "tests": ["test_one", "test_nine"]})], "test_nine"),
             ("test_one", [merged(MERGED_ONE_TWO)], "name test_counts"),
         ):
             with self.subTest(said=said):
-                found = self.homed(TOTAL_TESTS, name, homes=homes, extra=((TOTAL_TESTS, TOTAL_TESTS_TEXT),))
+                found = self.homed(TOTAL_TESTS, name, homes=homes, extra=((TOTAL_TESTS, text),))
                 self.assertTrue([entry for entry in found if entry["status"] == "fail" and said in entry["detail"]], found)
+        kept = [merged({"into": "test_three", "tests": ["test_one", "test_two", "test_three"]})]
+        found = self.homed(TOTAL_TESTS, "test_three", homes=kept, extra=((TOTAL_TESTS, text),))
+        self.assertEqual([entry for entry in found if entry["status"] == "fail"], [], found)
 
     def test_without_a_homes_file_no_homes_result_is_stored(self):
         self.assertEqual([entry["check"] for entry in self.homed()], ["home"])
@@ -699,6 +732,18 @@ class AmendmentTest(FeasibilityCase):
         self.assertEqual(code, 1, output)
         judged = {found["subject"] for found in results(self.stored(path)) if found["check"] == "home"}
         self.assertEqual(judged, {ROW_FILE, "%s::%s" % (ROW_FILE, ADDED_NAME)})
+
+    def test_an_amendment_may_not_merge_away_a_test_an_earlier_build_delivered(self):
+        code, output, path = self.checked(record(row([NEW_TOTAL], [NEW_TOTAL]), [step(STEP, [NEW_TOTAL])]))
+        self.assertEqual(code, 0, output)
+        self.build(((NEW_TOTAL, EDITED_TOTAL), (ROW_FILE, LOCKED_TEST + "\n    def test_old(self):\n        pass\n")))
+        merge = {"into": ADDED_NAME, "tests": [ROW_NAME, "test_old"]}
+        path.with_name(HOMES_NAME).write_text(json.dumps([{"file": ROW_FILE, "merge": [merge]}]), encoding="utf-8")
+        self.amend(path, [amendment_step()], rows=[added_row()])
+        code, output = self.feasibility(path)
+        self.assertEqual(code, 1, output)
+        said = "takes away the row's test %s; name %s as the row's test" % (ROW_NAME, ADDED_NAME)
+        self.assertTrue(failure_lines(output, said), output)
 
     def test_a_row_the_amendment_adds_is_still_judged(self):
         path = self.built_new_file_record()

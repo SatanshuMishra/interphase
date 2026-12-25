@@ -129,7 +129,7 @@ def merges_of(path, entries):
 
 def name_forms(name):
     last = LAST_PART_RE.split(name)[-1]
-    return (name, last) if last.strip() else (name,)
+    return (name, last) if last.strip() and not any(part.isspace() for part in name) else (name,)
 
 
 def same_test(name, other):
