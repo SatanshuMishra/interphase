@@ -1,3 +1,4 @@
+import decimal
 import fnmatch
 import importlib.util
 import json
@@ -10,6 +11,8 @@ import sys
 
 USAGE = "usage: python3 lock_feasibility.py --record RECORD --repo ROOT"
 OPTIONS = ("--record", "--repo")
+LARGEST_NUMBER = decimal.Decimal(sys.float_info.max)
+LONGEST_NUMBER = 15
 PASSED = "pass"
 FAILED = "fail"
 ISOLATING_VARIABLES = (
@@ -289,6 +292,121 @@ def row_results(row, steps, at_head, locked, checkout):
     )
 
 
+def parsed_number(text):
+    try:
+        number = decimal.Decimal(text)
+    except decimal.InvalidOperation:
+        return None
+    return number if number.is_finite() and abs(number) <= LARGEST_NUMBER else None
+
+
+def last_line(text):
+    lines = tuple(line.strip() for line in text.splitlines() if line.strip())
+    return lines[-1] if lines else ""
+
+
+def measured(command, checkout):
+    folder, problem = checkout.path()
+    if folder is None:
+        return (None, problem)
+    try:
+        ran = run(command, folder, shell=True)
+    except CannotStart as exc:
+        return (None, "`%s` cannot run: %s" % (command, exc))
+    if ran.returncode != 0:
+        said = last_line(decode(ran.stderr)) or last_line(decode(ran.stdout)) or "it printed nothing"
+        return (None, "`%s` exited %d: %s" % (command, ran.returncode, said))
+    shown = last_line(decode(ran.stdout))
+    if not shown:
+        return (None, "`%s` printed nothing" % command)
+    number = parsed_number(shown)
+    if number is None:
+        return (None, "the last line of `%s` is %r, which is not a finite number" % (command, shown))
+    return (number, None)
+
+
+def number_text(number):
+    short = number.normalize()
+    return format(short, "f") if -LONGEST_NUMBER <= short.adjusted() <= LONGEST_NUMBER else str(short)
+
+
+def size_text(number, target):
+    return "%s %s" % (number_text(number), target["unit"])
+
+
+def target_limit(target, today):
+    if "limit" in target:
+        return decimal.Decimal(str(target["limit"]))
+    return decimal.Decimal(str(target["times_today"])) * today
+
+
+def planned_measures(target):
+    if "probe" in target:
+        return (("the best value that can be reached", target["probe"]),)
+    return tuple(("the smallest size of %s" % entry["part"], entry["command"]) for entry in target["parts"])
+
+
+def reach_text(target, values):
+    if "probe" in target:
+        return "the best that can be reached is %s" % size_text(values[0], target)
+    shares = ", ".join(
+        "%s %s (held by: %s)" % (entry["part"], size_text(value, target), entry["held_by"])
+        for entry, value in zip(target["parts"], values)
+    )
+    return "its parts add up to %s at their smallest: %s" % (size_text(sum(values), target), shares)
+
+
+def target_outcome(target, checkout):
+    planned = (("today's value", target["today"]),) + planned_measures(target)
+    found = tuple((what,) + measured(command, checkout) for what, command in planned)
+    problems = tuple("%s could not be measured here: %s" % (what, problem) for what, _, problem in found if problem)
+    if problems:
+        return (False, "; ".join(problems))
+    today, *values = tuple(number for _, number, _ in found)
+    limit = target_limit(target, today)
+    at_most = target["bound"] == check_record.AT_MOST
+    passed = sum(values) <= limit if at_most else sum(values) >= limit
+    return (
+        passed,
+        "today it is %s and the target is %s %s%s %s"
+        % (
+            size_text(today, target),
+            target["bound"].replace("-", " "),
+            size_text(limit, target),
+            ";" if passed else ", but",
+            reach_text(target, values),
+        ),
+    )
+
+
+def delivered_before(criterion, steps, at_head, root):
+    latest = max((amendment_of(step) for step in steps), default=0)
+    amending = tuple(step for step in steps if amendment_of(step) == latest)
+    if not latest or any(criterion.get("number") in check_record.step_criteria(step) for step in amending):
+        return None
+    rows = check_record.criterion_tests(criterion)
+    return latest if all(built_before(row, steps, at_head, root) for row in rows) else None
+
+
+def target_result(who, criterion, steps, at_head, checkout):
+    subject = criterion["number"] if check_items.is_text(criterion.get("number")) else who
+    amendment = delivered_before(criterion, steps, at_head, checkout.root)
+    if amendment is not None:
+        return result("target", subject, True, "agreed before amendment %d, which does not claim it" % amendment)
+    problems = check_record.check_target(who, criterion)
+    if problems:
+        return result("target", subject, False, "; ".join(message for _, message in problems))
+    passed, detail = target_outcome(criterion[check_record.TARGET], checkout)
+    return result("target", subject, passed, detail)
+
+
+def target_results(record, steps, at_head, checkout):
+    return tuple(
+        target_result(who, criterion, steps, at_head, checkout)
+        for who, criterion in check_record.target_criteria(record)
+    )
+
+
 def is_test_file(path):
     parts = path.split("/")
     name = parts[-1]
@@ -401,7 +519,8 @@ def all_results(record, root, checkout):
     rows = tuple(
         entry for row in locked_rows(record) for entry in row_results(row, steps, at_head, locked, checkout)
     )
-    return rows + unaffected_results(record, steps, at_head, locked, root)
+    targets = target_results(record, steps, at_head, checkout)
+    return rows + targets + unaffected_results(record, steps, at_head, locked, root)
 
 
 def checked(record, root):
