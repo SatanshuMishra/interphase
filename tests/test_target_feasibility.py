@@ -48,6 +48,11 @@ def unproven_record(target, step):
     return {"status": "in-progress", "seams": [lf.SEAM], "criteria": [criterion], "steps": [step]}
 
 
+def target_detail(stored):
+    found, = [entry for entry in lf.results(stored) if entry["check"] == "target"]
+    return found["detail"]
+
+
 class TargetFeasibilityCase(lf.FeasibilityCase):
     def judged(self, target, extra=(("measure.py", MEASURE),)):
         code, output, path = self.checked(with_target(target), extra)
@@ -114,7 +119,7 @@ class TargetFeasibilityTest(TargetFeasibilityCase):
                 path = self.write_record(with_target(target))
                 code, output = self.feasibility(path)
                 self.assertEqual(code, 0, output)
-                self.assertIn("today it is 40 MB", output)
+                self.assertIn("today it is 40 MB", target_detail(self.stored(path)))
 
     def test_an_unproven_target_is_judged(self):
         self.make_repository()
@@ -129,21 +134,21 @@ class AmendedTargetTest(TargetFeasibilityCase):
         target = {**HALVED, "today": "echo 50", "probe": "echo 50"}
         entry = with_target(target)
         added = {**lf.step(lf.AMENDMENT_STEP, [lf.EXTRA]), "amendment": 1, "criteria": criteria}
-        code, output, _ = self.checked({**entry, "steps": entry["steps"] + [added]}, built)
-        return code, output
+        code, output, path = self.checked({**entry, "steps": entry["steps"] + [added]}, built)
+        return code, output, path
 
     def test_a_target_no_amendment_step_claims_is_not_measured_against_the_built_product(self):
-        code, output = self.amended(["5.2"])
+        code, output, path = self.amended(["5.2"])
         self.assertEqual(code, 0, output)
-        self.assertTrue(lf.lines_with(output, "pass: target 5.1", "amendment 1"), output)
+        self.assertIn("amendment 1", target_detail(self.stored(path)))
 
     def test_a_target_the_amendment_claims_is_judged_again(self):
-        code, output = self.amended(["5.1"])
+        code, output, _ = self.amended(["5.1"])
         self.assertEqual(code, 1, output)
         self.assertTrue(lf.failure_lines(output, "target 5.1", "25 MB"), output)
 
     def test_a_target_no_build_delivered_is_still_judged_at_an_amendment(self):
-        code, output = self.amended(["5.2"], built=())
+        code, output, _ = self.amended(["5.2"], built=())
         self.assertEqual(code, 1, output)
         self.assertTrue(lf.failure_lines(output, "target 5.1", "25 MB"), output)
 
