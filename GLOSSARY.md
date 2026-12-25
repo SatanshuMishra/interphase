@@ -74,8 +74,12 @@ A Step, rendered before every other Step in the items file with role check-autho
 _Avoid_: test writer, referee Step
 
 **Feasibility check**:
-A check, made before a test is locked, that the planned test can pass inside the planned write-sets: what it loads and needs is reachable, its behaviour is absent today, and every existing test it can break is owned or named unaffected.
+A check, made before a test is locked, that the planned test can pass inside the planned write-sets: what it loads and needs is reachable, its behaviour is absent today, and every existing test it can break is owned or named unaffected; it also shows whether each measured target can be reached.
 _Avoid_: lock check, viability check
+
+**Measured target**:
+A number the built product must reach, such as a memory, size, speed or coverage figure, that a criterion states with today's value, the command that measures it, and the parts or probe that show it can be reached under the spec's other rules.
+_Avoid_: goal, budget, performance requirement
 
 **Probe implementation**:
 A minimal, uncommitted implementation the check author writes only inside the files a row's Step and the Steps before it may write, to show the row's test can pass there.

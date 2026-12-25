@@ -134,7 +134,7 @@ The interview ends when the frontier is empty: every branch of the tree visited 
 
 ## After the interview
 
-Once the user approves the read-back, ask nothing more and never stop for an answer. Every gap a later phase finds, in writing the spec or designing a Step, is filled with a well-reasoned guess:
+Once the user approves the read-back, ask nothing more and never stop for an answer. Every gap a later phase finds, in writing the spec or designing a Step, is filled with a well-reasoned guess, except a measured target that cannot be met or measured here, which stops the run as Phase 6 of `${CLAUDE_PLUGIN_ROOT}/core/phases.md` says:
 
 - Take the reading the intent best supports, together with the project's context: who the product serves, what is at stake and the domain.
 - Write it to the spec's Assumptions as one line ending `(relies on I<n>)`, naming the intent line it relied on, such as `- Exports include archived tasks, because the user wants a full backup (relies on I1).`
@@ -147,7 +147,7 @@ No Step, criterion or task waits for the user, asks the user anything or hands w
 A run that rule 14 of `${CLAUDE_PLUGIN_ROOT}/core/phases.md` makes unattended holds no interview: ask no question and seek no approval.
 
 - Write the `## Intent` section from the request and the project's context, ending each line with a space and `(inferred)` and nothing after it, such as `- I1 Goal: <goal> (inferred)`.
-- Settle every decision the way the section After the interview fills a gap, from the intent and the project's context.
+- Settle every decision the way the section After the interview fills a gap, from the intent and the project's context. A measured target that cannot be met or measured here is not yours to settle and stops the run, as that section says.
 - Fill an owner input the request and the intent do not give the way the section After the interview fills a gap when it is a name or a choice; mark the criterion that needs an account, a credential or an approval nobody gave unproven with that reason, and let no Step wait for the user.
 - Never fall back to the lightest option. Research the established practice for that context: the standards for the capability itself, the laws and standards that govern the domain and the data the requested work touches, and what comparable products in that domain ship. Dispatch the `interphase:scout` agent for outside documentation.
 - List the threats that practice expects for what is at stake in the requested work, and require a defence for each in the layers that practice uses at those stakes: the established minimum where little is at stake, and never only that minimum where much is.
