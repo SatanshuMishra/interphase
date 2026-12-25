@@ -15,7 +15,7 @@ CANNOT_RUN = 2
 RECORD_KEYS = ("seams", "criteria", "steps")
 STOPPED = "stopped"
 STATUSES = ("in-progress", "handed-off", STOPPED)
-OPTIONAL_RECORD_KEYS = ("status", "rounds", "locked", "probes", "stop", "outcomes", "unaffected", "feasibility")
+OPTIONAL_RECORD_KEYS = ("status", "rounds", "locked", "probes", "stop", "outcomes", "unaffected", "feasibility", "uncited")
 SEAM_KEYS = ("name", "interface", "catches", "misses", "builder_runs")
 CRITERION_KEYS = (
     "number",
@@ -29,6 +29,7 @@ CRITERION_KEYS = (
     "domains",
     "acceptance",
     "target",
+    "cites",
 )
 CRITERION_REQUIRED = ("number", "title", "text", "seam", "tests")
 CASE_TABLES = ("security", "refusal")
@@ -50,6 +51,10 @@ ABSENT_KEYS = ("command", "shows")
 COVERS = "covers"
 CHECK = "check"
 DRAFT = "draft"
+CITES = "cites"
+UNCITED = "uncited"
+UNCITED_KEYS = ("text", "kind")
+UNCITED_KINDS = ("current", "unchanged", "rationale", "rejected", "structure", "label")
 VARIES = ("input", "output", "measured")
 POPULATION_KEYS = ("cases", "runs", "pass_rate")
 STEP_KEYS = (
@@ -784,6 +789,15 @@ def check_target(who, criterion):
     )
 
 
+def check_cites(who, criterion):
+    if CITES not in criterion:
+        return ()
+    cites = criterion[CITES]
+    if check_items.is_text_list(cites) and cites and all(cites) and not duplicated(cites):
+        return ()
+    return (error("%s has cites that is not a non-empty list of distinct non-empty strings" % who),)
+
+
 def check_criterion(index, criterion, known, builders, by_name, locked, complete):
     who = criterion_label(index, criterion)
     if not isinstance(criterion, dict):
@@ -805,6 +819,7 @@ def check_criterion(index, criterion, known, builders, by_name, locked, complete
         + check_proof(who, criterion, builders, complete)
         + check_coverage(who, criterion, complete)
         + check_target(who, criterion)
+        + check_cites(who, criterion)
     )
 
 
@@ -1222,11 +1237,20 @@ def failed_results(results):
     return [entry for entry in results if not isinstance(entry, dict) or entry.get("status") != "pass"]
 
 
+def without_cites(criteria):
+    if not isinstance(criteria, list):
+        return criteria
+    return [
+        {key: value for key, value in criterion.items() if key != CITES} if isinstance(criterion, dict) else criterion
+        for criterion in criteria
+    ]
+
+
 def feasibility_digest(record, results=()):
     judged = {key: record.get(key, []) for key in DIGEST_PARTS}
     listed = record.get("steps", [])
     steps = [digest_step(step) for step in listed] if isinstance(listed, list) else listed
-    sealed = {**judged, "steps": steps, "failed": failed_results(results)}
+    sealed = {**judged, "criteria": without_cites(judged["criteria"]), "steps": steps, "failed": failed_results(results)}
     canonical = json.dumps(sealed, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
@@ -1347,6 +1371,30 @@ def check_outcomes(record, complete):
     )
 
 
+def is_uncited(entry):
+    return (
+        is_entry(entry, UNCITED_KEYS)
+        and all(check_items.is_text(entry[key]) for key in UNCITED_KEYS)
+        and entry["kind"] in UNCITED_KINDS
+    )
+
+
+def check_uncited(record):
+    if UNCITED not in record:
+        return ()
+    entries = record[UNCITED]
+    if not isinstance(entries, list):
+        return (error("record key 'uncited' is not a list"),)
+    return tuple(
+        error(
+            "uncited entry %d is not an object with exactly a non-empty string text and a kind that is %s"
+            % (index + 1, " or ".join(repr(kind) for kind in UNCITED_KINDS))
+        )
+        for index, entry in enumerate(entries)
+        if not is_uncited(entry)
+    )
+
+
 def check(text, complete=False):
     try:
         record = json.loads(text)
@@ -1371,6 +1419,7 @@ def check(text, complete=False):
         + check_probes(record)
         + check_surface_probes(record, seams, complete)
         + check_unaffected(record)
+        + check_uncited(record)
         + check_feasibility_shape(record)
         + check_feasibility(record, complete)
         + check_stop(record)

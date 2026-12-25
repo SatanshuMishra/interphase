@@ -96,7 +96,8 @@
         "scripts/check_spec.py",
         "scripts/check_items.py",
         "scripts/check_record.py",
-        "scripts/render_record.py"
+        "scripts/render_record.py",
+        "scripts/spec_census.py"
       ],
       "driver": "python3 scripts/<script>.py run as the README shows against temporary spec folders, reading exit code and printed error and warning lines, plus the project's unittest modules for each script",
       "available": true,

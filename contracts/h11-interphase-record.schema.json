@@ -112,6 +112,12 @@
         "$ref": "#/$defs/unaffected_entry"
       }
     },
+    "uncited": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/uncited_entry"
+      }
+    },
     "feasibility": {
       "type": "object",
       "additionalProperties": false,
@@ -375,6 +381,14 @@
         },
         "target": {
           "$ref": "#/$defs/measured_target"
+        },
+        "cites": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
         }
       },
       "allOf": [
@@ -710,6 +724,29 @@
         },
         "detail": {
           "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "uncited_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "kind"
+      ],
+      "properties": {
+        "text": {
+          "$ref": "#/$defs/text"
+        },
+        "kind": {
+          "enum": [
+            "current",
+            "unchanged",
+            "rationale",
+            "rejected",
+            "structure",
+            "label"
+          ]
         }
       }
     },
