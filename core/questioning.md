@@ -9,7 +9,7 @@ Ask a question only when both hold:
 1. Nothing you can read answers it: not the request, the code, the docs, the project's written rules, `GLOSSARY.md`, the ADRs in `docs/adr/`, the decisions files of earlier specs, an answer already given, or a quick run.
 2. A different answer would change what gets built: a file, a test, an acceptance criterion or a Step.
 
-Facts are yours to find and decisions are the user's. When a question needs a fact, look it up, or dispatch the `interphase:scout` agent for outside documentation, and ask only the decision the fact leaves open. Never ask the user to confirm something you read. A question that fails the bar is neither asked nor recorded as an assumption.
+Facts are yours to find and decisions are the user's. When a question needs a fact, look it up as Phase 3 says, through the `interphase:scout` agent when it takes broad reading or outside documentation, and ask only the decision the fact leaves open. Never ask the user to confirm something you read. A question that fails the bar is neither asked nor recorded as an assumption.
 
 Wording that states how the product behaves is a fact, not a cosmetic choice. For example, a mockup's "the N days in a row you kept writing" says what the count measures; look it up in the code before using it. Cosmetic choices, such as colour, spacing, icons and wording that states nothing about how the product behaves, are never asked: take the mockup's or the existing style's. Such a choice is read, not guessed, so it is not an assumption either. The one exception is a choice that breaks the impeccable skill's UI standard: the spec states the corrected behaviour as an assumption, never as a question.
 

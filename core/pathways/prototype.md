@@ -10,6 +10,7 @@ Explore the prototype before asking anything.
 - Open or run the prototype when it can run, and click through it.
 - Inventory every screen, every state shown, every interaction, every piece of data displayed and every component.
 - Map every component and data flow in the prototype to existing code that already provides it, following `${CLAUDE_PLUGIN_ROOT}/core/practices.md`.
+- Do the reading of the existing code through the `interphase:scout` agent, as Phase 3 says; open and run the prototype yourself.
 - The rule: the spec wins over the mockup. The mockup illustrates the idea; it is not the contract.
 
 ## Gap analysis

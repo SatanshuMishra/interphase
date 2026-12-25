@@ -279,8 +279,7 @@ class CorePhasesTest(unittest.TestCase):
             "whether the builder can run tests there",
             "Never end a turn only to wait for it.",
             "mark it unconfirmed",
-            "Read the code you need to understand yourself.",
-            "only for outside documentation, or for a question whose answer is where something is in the code",
+            "Send broad reading to the `interphase:scout` agent",
             "write the command and what it showed into the decision that rests on it",
             "- Mark every behaviour the request touches that varies from run to run, following `${CLAUDE_PLUGIN_ROOT}/core/variation.md`.",
         ):

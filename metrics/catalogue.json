@@ -370,7 +370,7 @@
       }
     },
     "agent.dispatched": {
-      "description": "The run dispatched interphase's own agent, the scout.",
+      "description": "The run dispatched one of interphase's own agents, the scout or the checker.",
       "writer": "the interphase metrics hook",
       "readers": [
         "the owner auditing interphase",
@@ -386,7 +386,7 @@
           "description": "The dispatched agent's type.",
           "measured_from": "The agent type named in the dispatching tool call.",
           "unit": "none",
-          "includes": "Dispatches of interphase's scout.",
+          "includes": "Dispatches of interphase's scout and checker.",
           "excludes": "Every other agent type.",
           "reading": "Names the interphase agent that was dispatched.",
           "readers": [
@@ -396,7 +396,8 @@
           ],
           "question": "Which agent was dispatched?",
           "values": [
-            "interphase:scout"
+            "interphase:scout",
+            "interphase:checker"
           ]
         },
         "agent_id": {

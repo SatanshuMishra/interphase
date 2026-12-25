@@ -1,14 +1,22 @@
 import pathlib
 import unittest
 
-AGENT_FILES = ("agents/scout.md",)
-FORBIDDEN_TOOLS = frozenset({"Edit", "Write", "NotebookEdit", "Bash", "Agent"})
+AGENT_FILES = ("agents/checker.md", "agents/scout.md")
+WRITING_TOOLS = frozenset({"Edit", "Write", "NotebookEdit", "Agent"})
+FORBIDDEN_TOOLS = {"agents/checker.md": WRITING_TOOLS, "agents/scout.md": WRITING_TOOLS | {"Bash"}}
 EXPECTED = {
+    "agents/checker.md": {
+        "name": "checker",
+        "description": "Use when interphase needs the acceptance surfaces probed and the locked tests checked against the committed code, and each failure explained by its cause.",
+        "tools": "Read, Grep, Glob, Bash",
+        "model": "opus",
+        "effort": "high",
+    },
     "agents/scout.md": {
         "name": "scout",
         "description": "Use when interphase needs outside documentation looked up, or needs to know where something is in the codebase, and each answer can be cited and checked.",
         "tools": "Read, Grep, Glob, WebFetch, WebSearch",
-        "model": "opus",
+        "model": "sonnet",
         "effort": "high",
     },
 }
@@ -53,7 +61,7 @@ class AgentsTest(unittest.TestCase):
                 text = read_agent(relative)
                 frontmatter = parse_frontmatter(text)
                 self.assertIn("tools", frontmatter)
-                self.assertEqual(tool_names(frontmatter) & FORBIDDEN_TOOLS, frozenset())
+                self.assertEqual(tool_names(frontmatter) & FORBIDDEN_TOOLS[relative], frozenset())
                 self.assertNotIn("mitosis", text.lower())
 
     def test_agents_have_their_verbatim_frontmatter(self):

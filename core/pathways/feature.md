@@ -9,7 +9,7 @@ Research before you ask.
 - Find the existing code the feature extends or sits beside, and the patterns it must follow.
 - Find code that already does all or part of what is asked, following `${CLAUDE_PLUGIN_ROOT}/core/practices.md`.
 - Find how the project tests similar behaviour and the command that runs one test.
-- For libraries or outside services involved, get current documentation through the `interphase:scout` agent.
+- Do this reading through the `interphase:scout` agent, as Phase 3 says, and get current documentation for the libraries or outside services involved the same way.
 
 ## Questions
 
