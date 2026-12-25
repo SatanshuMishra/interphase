@@ -167,8 +167,18 @@ class CorePhasesTest(unittest.TestCase):
             self.assertIn(phrase, interview)
         self.assertNotIn("Give a criterion a few rows", interview)
         self.assertIn(
-            "- Write up to five likely failure inputs under the template's heading for them, each as `- F<n> <input>: <what the product must do>`: inputs the pre-mortem, the grounding or the record's repeated failure kinds point at and no check tests, such as an empty list, a clock change or a second click. Write `- None` when there is none. The brief template has no such heading, because a brief names none.",
+            "- Write up to five likely failure inputs under the template's heading for them, each as `- F<n> <input>: <what the product must do>`: inputs the pre-mortem, the grounding or the record's repeated failure kinds point at, such as an empty list, a clock change or a second click, each cited by a check like every other behaviour line. Write `- None` when there is none. The brief template has no such heading, because a brief names none.",
             bullets(phase_body("## Phase 8: Write the spec and the Steps")),
+        )
+
+    def test_phase_eight_and_an_amendment_cite_every_behaviour_line(self):
+        self.assertIn(
+            '- Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/spec_census.py" --record docs/specs/<slug>.record.json docs/specs/<slug>.md`, which names each behaviour line no check cites, and cite, list or cover each one as the section Citing the spec\'s behaviour lines of `${CLAUDE_PLUGIN_ROOT}/core/items.md` says, until it reports none.',
+            bullets(phase_body("## Phase 8: Write the spec and the Steps")),
+        )
+        self.assertIn(
+            "- After any edit to the spec's behaviour lines, bring `cites` and `uncited` up to date as in phase 8. A record written before the census has neither, so its lines are cited now.",
+            bullets(phase_body("## Amend a spec")),
         )
 
     def test_the_read_back_shows_the_size_warnings(self):

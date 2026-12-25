@@ -375,6 +375,9 @@ class CoreBriefTest(unittest.TestCase):
             self.assertEqual([item["spec_ref"] for item in items], [["5.1", "5.2"], ["5.1"], ["5.2"]])
             self.assertEqual(check_items.check_file(str(items_path)), ())
 
+    def test_the_brief_lane_says_which_lines_to_cite(self):
+        self.assertIn("Start each line of the user's request with `>`. The behaviour lines to cite are the Expected and Unchanged statements and the Assumptions; list an Unchanged statement as `uncited` with the kind `unchanged`.", bullet(read(BRIEF), "- Phase 8:"))
+
     def test_brief_names_no_consuming_tool(self):
         names = load("tests/test_hooks.py").consumer_names()
         self.assertEqual(len(names), 1, names)

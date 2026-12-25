@@ -54,8 +54,12 @@ The checks that say a spec's work is done, each one criterion with one acceptanc
 _Avoid_: test plan, definition of done
 
 **Failure input**:
-An input the product is likely to meet that no check tests, written in the spec with what the product must do and carried into every builder Step's task; a spec lists at most five.
+An input the product is likely to meet, written in the spec with what the product must do, cited by a check and carried into every builder Step's task; a spec lists at most five.
 _Avoid_: edge case, user story
+
+**Behaviour line**:
+One statement of the spec's Decisions, Assumptions or Likely failure inputs, or of a brief's Expected and Unchanged statements, that a check cites by its exact text or the record's `uncited` list explains.
+_Avoid_: requirement, unit
 
 **Acceptance line**:
 One machine-readable statement of how a criterion is proven, in the program's K1 shape: an id C<m>.<k>, exact or judged, the surface it runs on, the command run from the repository root and what passing means.

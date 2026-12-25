@@ -8,7 +8,7 @@ Date: {{date}}.
 
 ## 1. Problem
 
-{{the user's request, word for word}}
+{{the user's request, word for word, each line starting with >}}
 
 {{for each item, three statements: Current: WHEN <condition> THEN the system <behaviour today>. Expected: WHEN <condition> THE SYSTEM SHALL <behaviour wanted>. Unchanged: WHEN <other condition> THE SYSTEM SHALL CONTINUE TO <behaviour that stays>.}}
 

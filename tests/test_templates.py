@@ -28,7 +28,7 @@ THIRD = {
     "spec-brief.md": "Evidence",
 }
 FAILURE_INPUTS = (
-    "{{up to five inputs a user is likely to hit that no check tests, each as: - F<n> <input>: "
+    "{{up to five inputs a user is likely to hit, each cited by a check, or listed as uncited when the product already does it, each as: - F<n> <input>: "
     "<what the product must do>, or - None}}"
 )
 INTENT = "- I1 Goal: share the list with one friend\n- I2 Why: friends plan errands together\n- I3 Success: the friend opens the list\n"
