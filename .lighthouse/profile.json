@@ -60,7 +60,8 @@
       "name": "scout agent",
       "kind": "Claude Code plugin subagents",
       "paths": [
-        "agents/scout.md"
+        "agents/scout.md",
+        "agents/checker.md"
       ],
       "driver": "claude -p with --plugin-dir set to the build's worktree and --output-format stream-json --verbose; the transcript shows the Agent dispatch and its result",
       "available": true,
