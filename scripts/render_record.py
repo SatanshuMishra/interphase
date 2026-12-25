@@ -26,13 +26,26 @@ CHECK_AUTHOR_OPENING = (
     "Write the acceptance tests below before anything is built, and never write the code they test. "
     "Each test's given and expected result are in the task of the Step its line names. "
     "Write each test in the file and under the name it lists, replacing a test the file already holds under that "
-    "name, so that it runs its acceptance line: it fails on today's code because the behaviour is absent, "
+    "name unless its line says it is an existing test, so that it runs its acceptance line: it fails on today's code because the behaviour is absent, "
     "and passes once the behaviour exists. Load the code under test inside each test, never at import time. "
     "Once committed, these files are locked: no builder Step may change them. "
     "Prove each test fails on today's code by an assertion failure or a missing module, never by a crash "
     "in the harness such as a TypeError, a ReferenceError, or a collection, import-time or setup error. "
     "A test that cannot pass inside the files its Step may change is reported back as failed with the reason, "
     "never weakened."
+)
+EXISTING_FILE_RULE = (
+    "A test whose line says it goes into an existing file changes nothing else in that file, "
+    "apart from the merges this task lists. "
+    "When its line says it is an existing test, add the rows this check needs to that test and keep the rows it has."
+)
+MERGE_HEAD = "Merge these tests before you add any test or row:"
+MERGE_RULE = (
+    "Give each merged test one row for each distinct input. Keep every row's input and expected result, and drop a row "
+    "only when another row has the same input and the same expected result. The merged test passes on today's code "
+    "before any new row is added. Show that the merge lost nothing before you add a row: for each test merged, make "
+    "one change to the code under test that fails it, confirm the merged test fails on the same change, and undo the "
+    "change."
 )
 
 
@@ -49,6 +62,19 @@ spec_census = load_sibling("spec_census")
 atomic_file = load_sibling("atomic_file")
 handoff_gate = load_sibling("handoff_gate")
 metrics_record = load_sibling("metrics_record")
+row_homes = load_sibling("row_homes")
+
+STEP_PLACES = {
+    row_homes.EXISTING_TEST: "It is an existing test, which gains the rows this check needs.",
+    row_homes.NEW_TEST: "It is a new test in an existing file.",
+}
+AUTHOR_PLACES = {
+    row_homes.EXISTING_TEST: (
+        "It is an existing test: add the rows this check needs, "
+        "and change a row it has only when this check corrects that row."
+    ),
+    row_homes.NEW_TEST: STEP_PLACES[row_homes.NEW_TEST],
+}
 
 
 def one_line(text):
@@ -115,21 +141,25 @@ def criterion_block(criterion):
     return "\n\n".join(parts + spec_line(criterion) + unproven)
 
 
-def tested(test, criterion):
+def place_sentence(test, places, sentences):
+    place = places.get(row_homes.row_subject(test))
+    return (sentences[place],) if place in sentences else ()
+
+
+def tested(test, criterion, places):
     covers = test.get(check_record.COVERS, ())
-    return (
-        named_test(test, criterion),
+    return (named_test(test, criterion),) + place_sentence(test, places, STEP_PLACES) + (
         "Given %s." % clause(test["given"]),
         "Expect %s." % clause(test["expect"]),
     ) + (("Covers %s." % clause("; ".join(covers)),) if covers else ())
 
 
-def task_entry(criterion, seams):
+def task_entry(criterion, seams, places):
     head = "- %s %s: %s" % (criterion["number"], clause(criterion["title"]), sentence(criterion["text"]))
     if "unproven" in criterion:
         reason = "Unproven, %s." % clause(criterion["unproven"])
         return "%s %s" % (head, " ".join((reason,) + line_sentences(criterion)))
-    tests = tuple(part for test in criterion["tests"] for part in tested(test, criterion))
+    tests = tuple(part for test in criterion["tests"] for part in tested(test, criterion, places))
     interface = clause(seams[criterion["seam"]]["interface"])
     stated = "%s At `%s` (%s): %s" % (
         head,
@@ -217,6 +247,12 @@ def failure_input_errors(lines):
 def failure_inputs(lines):
     listed = tuple(line for _, line in check_spec.failure_input_lines(lines))
     return (FAILURE_INPUTS, "\n".join(listed)) if listed else ()
+
+
+def homes_errors(record, homes_name, data):
+    if not row_homes.changed_since(record, data):
+        return ()
+    return ("%s changed since lock_feasibility.py ran; run it again" % homes_name,)
 
 
 def amendment_errors(steps, amendment):
@@ -320,8 +356,26 @@ def draft_block(test):
     return "\n  %s\n%s\n%s\n%s" % (DRAFT_HEAD, mark, draft, mark)
 
 
-def author_line(test, criterion):
-    return "- %s: check %s, Step %s." % (file_and_name(test), criterion["number"], test["step"])
+def author_line(test, criterion, places):
+    line = "- %s: check %s, Step %s." % (file_and_name(test), criterion["number"], test["step"])
+    return " ".join((line,) + place_sentence(test, places, AUTHOR_PLACES))
+
+
+def merge_line(path, merge):
+    names = ", ".join("`%s`" % one_line(name) for name in merge["tests"])
+    return "- In `%s`, merge %s into one table-driven test named `%s`." % (one_line(path), names, one_line(merge["into"]))
+
+
+def existing_file_blocks(rows, places, homes):
+    held = tuple(test for test in rows if places.get(row_homes.row_subject(test)) in AUTHOR_PLACES)
+    merges = tuple(
+        merge_line(path, merge)
+        for path in check_record.distinct_paths(test["file"] for test in held)
+        for merge in row_homes.merges_of(path, homes)
+    )
+    return ((EXISTING_FILE_RULE,) if held else ()) + (
+        (MERGE_HEAD, "\n".join(merges), MERGE_RULE) if merges else ()
+    )
 
 
 def author_files(locked, rows, extra):
@@ -338,7 +392,7 @@ def author_group(owners, msp):
     return tuple(step for step in owners if step.get("msp") == msp)
 
 
-def check_author_item(record, group, msp, label, source, extra):
+def check_author_item(record, group, msp, label, source, extra, homes):
     names = frozenset(step["name"] for step in group)
     proved = tuple(
         (criterion, owned_rows(criterion, names))
@@ -346,8 +400,9 @@ def check_author_item(record, group, msp, label, source, extra):
         if owned_rows(criterion, names)
     )
     rows = tuple(test for _, test_rows in proved for test in test_rows)
-    tests = tuple(author_line(test, criterion) for criterion, test_rows in proved for test in test_rows)
-    task = "\n\n".join((CHECK_AUTHOR_OPENING, "\n".join(tests)))
+    places = row_homes.places_by_subject(record)
+    tests = tuple(author_line(test, criterion, places) for criterion, test_rows in proved for test in test_rows)
+    task = "\n\n".join((CHECK_AUTHOR_OPENING,) + existing_file_blocks(rows, places, homes) + ("\n".join(tests),))
     labelled = (("msp", label),) if label is not None else ()
     return dict(
         (
@@ -383,7 +438,7 @@ def author_label(msp, msps, steps):
     return None
 
 
-def check_author_items(record, steps, source, amendment):
+def check_author_items(record, steps, source, amendment, homes):
     if "locked" not in record:
         return ()
     owners = owner_steps(steps, record)
@@ -397,6 +452,7 @@ def check_author_items(record, steps, source, amendment):
             author_label(msp, msps, steps),
             source,
             extra.get(msp, frozenset()),
+            homes,
         )
         for msp in msps
     )
@@ -418,7 +474,7 @@ def after_author(entry, author):
     return {**rest, "after": [author] + list(entry.get("after", ()))}
 
 
-def render(record_text, spec_text, spec_path, amendment=None):
+def render(record_text, spec_text, spec_path, amendment=None, homes_name="", homes=None):
     rejected = record_errors(record_text)
     if rejected:
         return (rejected, None, None)
@@ -427,7 +483,8 @@ def render(record_text, spec_text, spec_path, amendment=None):
     lines = tuple(spec_text.splitlines(keepends=True))
     sections = check_spec.seam_sections(check_spec.numbered_headings(lines))
     errors = (
-        task_errors(record["steps"])
+        homes_errors(record, homes_name, homes)
+        + task_errors(record["steps"])
         + section_errors(sections)
         + number_errors(record["criteria"], sections)
         + amendment_errors(steps, amendment)
@@ -440,12 +497,13 @@ def render(record_text, spec_text, spec_path, amendment=None):
         return (errors, None, None)
     criteria = {criterion["number"]: criterion for criterion in record["criteria"]}
     by_name = {seam["name"]: seam for seam in record["seams"]}
-    entries = {number: task_entry(criterion, by_name) for number, criterion in criteria.items()}
+    places = row_homes.places_by_subject(record)
+    entries = {number: task_entry(criterion, by_name, places) for number, criterion in criteria.items()}
     seams = (SEAMS_HEAD, "\n".join(seam_line(seam) for seam in record["seams"]))
     ordered = seams + tuple(criterion_block(criterion) for criterion in record["criteria"])
     new_spec_text = replace_section(spec_text, lines, sections[0][0], ordered)
     source = {"path": spec_path, "sha256": hashlib.sha256(new_spec_text.encode("utf-8")).hexdigest()}
-    authors = check_author_items(record, steps, source, amendment)
+    authors = check_author_items(record, steps, source, amendment, row_homes.sound_entries(homes))
     untested = failure_inputs(lines)
     items = [
         after_author(item(step, criteria, entries, untested, source), author_for(step, authors)) for step in steps
@@ -513,11 +571,17 @@ def rendered(record_path, spec_path, items_path, amendment):
     if unreadable:
         print("\n".join("cannot read: " + path for path in unreadable), file=sys.stderr)
         return 2
+    homes_path = row_homes.homes_path(record_path)
+    try:
+        homes = row_homes.read_homes(record_path)
+    except OSError:
+        print("cannot read: %s" % homes_path, file=sys.stderr)
+        return CANNOT_RUN
     refused = handoff_gate.record_gate(record_path, texts[0][1], True)
     if refused:
         return refusal(refused)
     errors, spec_text, items = render(
-        texts[0][1], texts[1][1], os.path.abspath(spec_path), amendment
+        texts[0][1], texts[1][1], os.path.abspath(spec_path), amendment, homes_path.name, homes
     )
     if errors:
         return refusal(errors)

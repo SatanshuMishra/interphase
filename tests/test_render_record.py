@@ -31,6 +31,7 @@ NO_SEAMS_SPEC = REQUEST + TAIL
 OLD_SECTION_SPEC = REQUEST + "## 5. Acceptance criteria\n\n### 5.1 {{name}}\n\n" + TAIL
 TWO_SEAMS_SPEC = REQUEST + SEAMS_SECTION + SEAMS_SECTION.replace("## 5.", "## 9.") + TAIL
 RECORD_PATH = "docs/specs/demo.record.json"
+HOMES_PATH = "docs/specs/demo.homes.json"
 SPEC_PATH = "docs/specs/demo.md"
 ITEMS_PATH = "docs/specs/demo.items.json"
 ARGV = ("--record", RECORD_PATH, "--spec", SPEC_PATH, "--items", ITEMS_PATH)
@@ -219,6 +220,24 @@ def amended(source):
         "after": ["build-app"],
     }
     return {**source, "steps": source["steps"][:1] + [fix]}
+
+
+def homes_digest(data):
+    return {
+        "check": "homes",
+        "subject": "demo.homes.json",
+        "status": "pass",
+        "detail": "sha256 " + hashlib.sha256(data).hexdigest(),
+    }
+
+
+def home_result(place):
+    return {"check": "home", "subject": "tests/test_app.py::test_total", "status": "pass", "detail": place}
+
+
+def judged(source, *results):
+    placed = feasible(source)
+    return {**placed, "feasibility": {**placed["feasibility"], "results": placed["feasibility"]["results"] + list(results)}}
 
 
 def split_section(text):
@@ -733,6 +752,81 @@ class AmendmentRenderTest(RenderFixture, unittest.TestCase):
         for item in items:
             with self.subTest(step=item["name"]):
                 self.assertNotIn("amendment", item)
+
+
+class TestHomeRenderTest(RenderFixture, unittest.TestCase):
+    MERGES = [
+        {"into": "test_total", "tests": ["test_three", "test_four"]},
+        {"into": "test_empty", "tests": ["test_none", "test_blank"]},
+    ]
+    EXISTING = "a row of an existing test"
+    ADDED = "a new test in an existing file"
+
+    def run_homed(self, homes, *results):
+        with tempfile.TemporaryDirectory() as folder:
+            self.write_fixture(folder, record(), SPEC_TEXT)
+            base = pathlib.Path(folder)
+            (base / RECORD_PATH).write_text(json.dumps(judged(record(), *results)), encoding="utf-8")
+            if homes is not None:
+                (base / HOMES_PATH).write_bytes(homes)
+            code, out, err = self.run_main(folder)
+            items = json.loads((base / ITEMS_PATH).read_text(encoding="utf-8")) if (base / ITEMS_PATH).exists() else None
+            self.assertEqual((base / SPEC_PATH).read_text(encoding="utf-8") == SPEC_TEXT, items is None)
+        return code, out + err, items
+
+    def homed_tasks(self, homes, *results):
+        data = json.dumps(homes).encode("utf-8")
+        code, output, items = self.run_homed(data, homes_digest(data), *results)
+        self.assertEqual(code, 0, output)
+        return {item["name"]: item["task"] for item in items}
+
+    def test_a_homes_file_changed_since_the_feasibility_check_is_refused(self):
+        data = b"[]"
+        for label, homes, results in (
+            ("never judged", data, ()),
+            ("edited", data, (homes_digest(b"[ ]"),)),
+            ("removed", None, (homes_digest(data),)),
+        ):
+            with self.subTest(label):
+                code, output, items = self.run_homed(homes, *results)
+                self.assertEqual(code, 1, output)
+                self.assertIsNone(items)
+                self.assertEqual(output, "error: demo.homes.json changed since lock_feasibility.py ran; run it again\n")
+
+    def test_both_tasks_say_where_each_test_lives(self):
+        named = "`tests/test_app.py` `test_total`"
+        for place, in_step, in_author in (
+            (self.EXISTING, " It is an existing test, which gains the rows this check needs.", " It is an existing test:"),
+            (self.ADDED, " It is a new test in an existing file.", " It is a new test in an existing file."),
+            ("a new test file: no test file at HEAD is named for the code it tests", "", ""),
+        ):
+            with self.subTest(place=place):
+                tasks = self.homed_tasks([], home_result(place))
+                self.assertIn(named + "." + in_step + " Given a total of 3.", tasks["build-app"])
+                line = next(line for line in tasks["check-author-first"].splitlines() if line.startswith("- "))
+                self.assertTrue(line.startswith(AUTHOR_LINE + in_author), line)
+                self.assertEqual(line == AUTHOR_LINE, in_author == "")
+                self.assertEqual("changes nothing else in that file" in tasks["check-author-first"], in_author != "")
+
+    def test_the_check_author_merges_before_it_writes(self):
+        merge = {"file": "tests/test_app.py", "merge": self.MERGES}
+        author = self.homed_tasks([merge], home_result(self.EXISTING))["check-author-first"]
+        for words in (
+            "- In `tests/test_app.py`, merge `test_three`, `test_four` into one table-driven test named `test_total`.",
+            "- In `tests/test_app.py`, merge `test_none`, `test_blank` into one table-driven test named `test_empty`.",
+            "one row for each distinct input",
+            "same input and the same expected result",
+            "passes on today's code before any new row is added",
+            "one change to the code under test that fails it",
+            "undo the change",
+        ):
+            with self.subTest(words=words):
+                self.assertIn(words, author)
+                self.assertLess(author.index(words), author.index(AUTHOR_LINE))
+
+    def test_no_merge_is_carried_for_a_file_no_judged_row_lands_in(self):
+        merge = {"file": "tests/test_app.py", "merge": self.MERGES}
+        self.assertNotIn("merge `", self.homed_tasks([merge])["check-author-first"])
 
 
 def phone_only(source):

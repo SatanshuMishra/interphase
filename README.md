@@ -91,6 +91,7 @@ A brief is written from `core/templates/spec-brief.md`. Every spec numbers its a
 | `<slug>.md` | The spec, written from the pathway's template. |
 | `<slug>.decisions.md` | A `# Decisions for <title>` heading, one sentence, an Intent section with one numbered line (`I1`, `I2` and on) for each part of your intent, and a Decisions section with one `- ` line for each question you settled. |
 | `<slug>.items.json` | The Steps, as a JSON array. |
+| `<slug>.homes.json` | Only when a test needs it: why a new test file is needed, or which tests of an existing file are merged first or why none are. interphase keeps it after the run. |
 | `<slug>.record.json` | The interview record: the rounds, the agreed test seams, the acceptance criteria and the Steps. interphase keeps it after the run. |
 | `<slug>.repro.<ext>` | Bugs only. The draft failing test, kept as evidence. |
 | `<slug>.guard.json` | A working file for the guard. It is deleted when the run ends. |
@@ -166,7 +167,7 @@ Check that every locked test can pass inside the Steps' files and that every mea
 python3 /path/to/interphase/scripts/lock_feasibility.py --record docs/specs/<slug>.record.json --repo .
 ```
 
-It checks against the committed HEAD that every file a locked test loads exists at HEAD, is locked or is written by its Step or a Step it comes after, that every file it needs is written by its Step or a Step it comes after, that each behaviour is absent today, and that every existing test that refers to a changed file is owned by a Step or listed as unaffected. It measures today's value of every `target` and fails one that its parts or its probe show is out of reach, or that cannot be measured here; interphase puts that choice to you before you approve. It stores the results in the record. When an amendment adds a Step, a row an earlier Step already built, whose test is in its locked file at HEAD, passes its absent check without being run again. An absent command or a target's command runs with no time limit, so one that hangs is ended by whoever runs the script.
+It checks against the committed HEAD that every file a locked test loads exists at HEAD, is locked or is written by its Step or a Step it comes after, that every file it needs is written by its Step or a Step it comes after, that each behaviour is absent today, and that every existing test that refers to a changed file is owned by a Step or listed as unaffected. It also judges where each test lives. A check's test is a row of an existing table-driven test when one can take it, then a new test in the existing test file of that code, and a new test file only when that code has none or `<slug>.homes.json`, beside the record, says why none can hold it. An existing test file a row lands in is listed there with the tests to merge first (`merge`) or why none of them assert the same outcome through the same interface (`distinct`). It measures today's value of every `target` and fails one that its parts or its probe show is out of reach, or that cannot be measured here; interphase puts that choice to you before you approve. It stores the results in the record. When an amendment adds a Step, a row an earlier Step already built, whose test is in its locked file at HEAD, passes its absent check without being run again. An absent command or a target's command runs with no time limit, so one that hangs is ended by whoever runs the script.
 
 Check that a check cites every behaviour line of the spec:
 
@@ -182,7 +183,7 @@ Render the spec's Test seams section and the items file from a record:
 python3 /path/to/interphase/scripts/render_record.py --record docs/specs/<slug>.record.json --spec docs/specs/<slug>.md --items docs/specs/<slug>.items.json
 ```
 
-It refuses a record that the checker rejects with `--complete`, a spec with a behaviour line no check cites, and a Step assumption that cites no intent line of the spec, and then writes nothing.
+It refuses a record that the checker rejects with `--complete`, a spec with a behaviour line no check cites, a Step assumption that cites no intent line of the spec, and a homes file that changed since `lock_feasibility.py` ran, and then writes nothing.
 
 To amend a spec, ask interphase by name to add the missed case to it or to correct a row. It adds, changes or withdraws rows, gives the work to a new Step with `amendment` set, and renders that Step alone with `--amendment <n> --items docs/specs/<slug>.amend-<n>.items.json`. Check that file with `check_items.py --amendment`.
 

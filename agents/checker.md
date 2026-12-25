@@ -17,7 +17,7 @@ The second command runs the project's own code and can take many minutes. Let it
 
 Never edit a file yourself: not the record, which only the two scripts write, and not the project's files. Never commit, push, stash, reset or check out anything.
 
-For each result that did not pass, read the code or the test it names and find the cause.
+For each result that did not pass, read the code or the test it names and find the cause. For a `home` result, read the test files it names: say whether one holds a test that could take the row's inputs, and which of the file's tests, by name, assert the same outcome through the same interface, or that none do.
 
 Return only the results that did not pass, each as:
 
