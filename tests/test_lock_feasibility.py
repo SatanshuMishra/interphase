@@ -386,7 +386,7 @@ class ExistingTestTest(FeasibilityCase):
     def test_a_meta_test_whose_glob_matches_a_new_file_is_a_candidate(self):
         census = "tests/test_census.py"
         entry = record(row([NEW_TOTAL], [NEW_TOTAL]), [step(STEP, [NEW_TOTAL])])
-        code, output, _ = self.checked(entry, extra=((census, 'PATTERN = "src/*.py"\n'),))
+        code, output, _ = self.checked(entry, extra=((census, 'RANGE = "[z-a]*"\nPATTERN = "src/*.py"\n'),))
         self.assertEqual(code, 1, output)
         self.assertTrue(named_lines(output, census, NEW_TOTAL), output)
 

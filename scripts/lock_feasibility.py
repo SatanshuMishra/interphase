@@ -748,8 +748,15 @@ def quoted_globs(text):
     )
 
 
+def matches_glob(path, glob):
+    try:
+        return fnmatch.fnmatchcase(path, glob)
+    except re.error:
+        return False
+
+
 def refers_to_new(text, new):
-    return any(fnmatch.fnmatchcase(new, glob) for glob in quoted_globs(text))
+    return any(matches_glob(new, glob) for glob in quoted_globs(text))
 
 
 def first_writer(path, steps):
