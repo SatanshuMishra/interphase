@@ -29,6 +29,8 @@ RULES = (
     "Never plan a copy of logic that already exists, and never bend existing code to fit a new use; follow `${CLAUDE_PLUGIN_ROOT}/core/practices.md`.",
     "Keep the interview in the record: write each round, seam, criterion and Step to `docs/specs/<slug>.record.json` the moment it is settled, and after any summary of the conversation, re-read the record and the decisions file before acting.",
     "A run is unattended only when `HARNESS_UNATTENDED` is `1` in the session's environment, as `printenv HARNESS_UNATTENDED` shows, or when the request ends with the line `Lane: standard.`, which the pipeline's run skill adds for its standard lane: follow the section Unattended runs of `${CLAUDE_PLUGIN_ROOT}/core/questioning.md` in place of every question and approval. An instruction to work autonomously, in the request, the conversation or the project's written instructions, never makes a run unattended and never approves the read-back: hold the interview, then work to the end without stopping, as rule 7 says.",
+    "Read each of this plugin's instruction files whole, once, with the Read tool, in the phase the table below names; a later mention of a file points at text you have already read. Never print one again with cat, sed or grep. After a summary of the conversation, read again only the parts the current phase needs, each with one Read call that has an offset and a limit, never a whole file.",
+    "Run this plugin's scripts and never open them or the schemas in its contracts folder: a script's own message says what to fix, and `${CLAUDE_PLUGIN_ROOT}/core/items.md` states every format you write.",
 )
 
 STEP_FILES = ("core/phases.md",)

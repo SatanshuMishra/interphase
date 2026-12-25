@@ -121,7 +121,7 @@ class SkillsTest(unittest.TestCase):
         _, body = split_skill(read_skill(ROUTER))
         lines = body.splitlines()
         self.assertIn(
-            "2. Read `${CLAUDE_PLUGIN_ROOT}/core/phases.md` section \"Phase 2: Classify\". Classify the request as feature, bug, prototype or project.",
+            "2. Read `${CLAUDE_PLUGIN_ROOT}/core/phases.md` whole, once, with the Read tool. Classify the request as feature, bug, prototype or project, as its section \"Phase 2: Classify\" says.",
             lines,
         )
         self.assertIn(

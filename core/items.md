@@ -1,6 +1,6 @@
 # Output files and the items format
 
-Use this guide from phase 3 to phase 10. It says which files to write, how to keep the interview record, how to design the Steps, how to shape the items file, and how to check it.
+Use this guide from phase 4 to phase 10. It says which files to write, how to keep the interview record, how to design the Steps, how to shape the items file, and how to check it.
 
 ## Output files
 
@@ -24,10 +24,10 @@ Keep the interview in `<slug>.record.json` from phase 1 to phase 10. Write to it
 | Key | Each entry |
 |---|---|
 | `seams` | `name` (lowercase kebab-case, unique), `interface` (the public interface tests observe behaviour at), `catches` (what tests there catch), `misses` (what they miss), `builder_runs` (`true` when whoever builds a Step can run tests there) |
-| `criteria` | `number` (such as `5.3`, starting with the number of the spec's Test seams section), `title`, `text`, `seam` (the name of the agreed seam its tests sit at), `acceptance` (a list of its one acceptance line, as `${CLAUDE_PLUGIN_ROOT}/contracts/k1-acceptance.schema.json` states it) for every criterion at a seam the builder runs, `tests` (a list of its one row, with `file`, `name`, `given`, `expect`, `step`, when the criterion has an acceptance line `check` (the id of the acceptance line it implements), `loads` (every repository file the test imports or reads), `needs` (the files whose code must change for it to pass, each written by the row's Step or a Step it comes after) and, when every load exists at HEAD, `absent` (a `command` run with no input and the text it `shows` today), on a bug's reproduction row `draft` (the draft test in full), and, when the criterion has a case table, `covers` (every class of its domains)), `unproven` (the reason) only when no test the builder runs can prove it, `varies` (`input`, `output` or `measured`) only when the behaviour differs from run to run, and, only for security-sensitive or refusal behaviour, `case_table` (`security` or `refusal`) with `domains` (each with `name`, `over` and `classes`) for the inputs it reads, and, only when the criterion states a measured target, `target` (`unit`, `bound` (`at-most` or `at-least`), one of `limit` and `times_today` (a share of today's value), `today` (the command that measures today's value) and one of `parts` (each with `part`, `held_by` and `command`) and `probe` (a command)); the test of a varying criterion also carries `cases`, `runs` (at least 2) and `pass_rate`; from phase 8, `cites` (the exact text of each behaviour line of the spec its test measures) |
+| `criteria` | `number` (such as `5.3`, starting with the number of the spec's Test seams section), `title`, `text`, `seam` (the name of the agreed seam its tests sit at), `acceptance` (a list of its one acceptance line, as the section "Acceptance line" below states it) for every criterion at a seam the builder runs, `tests` (a list of its one row, with `file`, `name`, `given`, `expect`, `step`, when the criterion has an acceptance line `check` (the id of the acceptance line it implements), `loads` (every repository file the test imports or reads), `needs` (the files whose code must change for it to pass, each written by the row's Step or a Step it comes after) and, when every load exists at HEAD, `absent` (a `command` run with no input and the text it `shows` today), on a bug's reproduction row `draft` (the draft test in full), and, when the criterion has a case table, `covers` (every class of its domains)), `unproven` (the reason) only when no test the builder runs can prove it, `varies` (`input`, `output` or `measured`) only when the behaviour differs from run to run, and, only for security-sensitive or refusal behaviour, `case_table` (`security` or `refusal`) with `domains` (each with `name`, `over` and `classes`) for the inputs it reads, and, only when the criterion states a measured target, `target` (`unit`, `bound` (`at-most` or `at-least`), one of `limit` and `times_today` (a share of today's value), `today` (the command that measures today's value) and one of `parts` (each with `part`, `held_by` and `command`) and `probe` (a command)); the test of a varying criterion also carries `cases`, `runs` (at least 2) and `pass_rate`; from phase 8, `cites` (the exact text of each behaviour line of the spec its test measures) |
 | `steps` | `name` (never `check-author` and never starting `check-author-`, which the render script reserves), `files`, `criteria` (the numbers its tests prove), `task` once written, `amendment` (the number of the amendment that added it) only when an amendment added it, and any optional field of the items format except `source`, `acceptance`, `spec_ref` and `role` |
 | `rounds` | `kind` (`intent` or `frontier`), `questions` (the number of questions the round asked) and `changed` (the answers that differ from the recommended one) |
-| `locked` | the repository-relative path of every test file a row of a criterion with acceptance lines names, as `${CLAUDE_PLUGIN_ROOT}/contracts/k2-locked.schema.json` states it; no Step lists a locked path in its `files` |
+| `locked` | the repository-relative path of every test file a row of a criterion with acceptance lines names, each once; no Step lists a locked path in its `files` |
 | `unaffected` | `file` (an existing test file that refers to a file a Step changes and that no Step lists) and `reason` (why the change cannot break it) |
 | `uncited` | `text` (the exact text of a line the census counts) and `kind`, what the line is in place of a new behaviour: `current` (what the product does today, before the change), `unchanged` (what it does today and goes on doing, which existing tests hold), `rationale` (a reason or a source), `rejected` (an alternative not chosen), `structure` (how the code or the project is arranged, which nothing that uses the product can observe) or `label` (a heading or words that lead into other lines) |
 | `feasibility` | the object `lock_feasibility.py` writes, never by hand: a `digest` of the seams, criteria, locked list, unaffected list and each Step's name, files, after, msp and amendment, and the `results` of its checks, where the `target` result of a criterion states today's value, the limit and the value that can be reached |
@@ -45,6 +45,35 @@ In a case table, each domain lists the classes of one input that the code tells 
 Write a text criterion as Phase 4 of `${CLAUDE_PLUGIN_ROOT}/core/phases.md` says.
 
 In phase 8, run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/render_record.py" --record docs/specs/<slug>.record.json --spec docs/specs/<slug>.md --items docs/specs/<slug>.items.json`. It writes the spec's Test seams section and the whole items file from the record: every Step's `acceptance`, `spec_ref` and `source`, and its task followed by one entry for each done-list check the Step makes pass, with the check's seam, its test, what the test is given and expects, its acceptance line, the classes a case table covers and the row's draft when it has one, then by the spec's likely failure inputs word for word. When the record has a `locked` list, it writes one check-author Step per msp among the Steps that own locked rows, named `check-author-<msp>`, with role `check-author` and that `msp`, which writes that msp's locked tests before anything is built. Its `files` are only that msp's locked paths, its `acceptance` is empty, its `spec_ref` names the criteria those rows prove, and its task names only those tests, each by file and name with its check's number and the Step whose task holds what it is given and expects. Each other Step comes after its own msp's check-author. The check-author task requires each test to fail today by an assertion failure or a missing module, never by a crash in the harness.
+
+### Acceptance line
+
+An acceptance line is an object with these fields and no others:
+
+| Field | Value |
+|---|---|
+| `id` | `C<m>.1` for criterion 5.m: the letter C, digits, one dot and digits |
+| `kind` | `exact` or `judged` |
+| `surface` | an object with exactly `family` and `target` |
+| `family` | `cli`, `http`, `browser`, `desktop`, `mobile`, `agent`, `library` or `data` |
+| `target` | what is driven, such as the command, the address, the platform or the interface the test calls |
+| `command` | what decides the line, run from the repository root: exit 0 is a pass, 1 is a fail and any other exit means it could not run |
+| `pass` | the condition that makes it pass, in words |
+
+Besides these, a judged line also has a `rubric` and `trials` of 3, and an exact line has neither. The surface probe looks for every program or script file the `command` starts. It also looks for Playwright for `browser`, for the `claude` command for `agent`, and, for `desktop` and `mobile`, for a vmlab machine whose name or platform is the `target`, such as `android`.
+
+### Values the record check refuses
+
+- An empty text value, and a path in `files`, `loads`, `needs`, `locked` or `unaffected` that is absolute or climbs out of the repository with `..`.
+- A domain `name` that is not lowercase kebab-case, an empty `over`, which says what the input is, and `classes` with fewer than two different entries.
+- `cases` below 1, `runs` below 2, and a `pass_rate` that is not above 0 and at most 1.
+- `questions` below 1, and `changed` above `questions`.
+- A `locked` file whose rows belong to Steps of two msps, and an `msp` that is not lowercase kebab-case on a Step that owns a locked row.
+- A `stop` on a record whose `status` is not `stopped`.
+
+### Tests that refer to a changed file
+
+Never search for them yourself: `lock_feasibility.py` prints each one at HEAD that no Step lists and `unaffected` does not name. A test file is one in a folder named `test`, `tests`, `__tests__` or `spec`, or one named like `test_*`, `*_test.*`, `*.test.*` or `*.spec.*`. It refers to a changed file when its text holds that file's path without the extension, its folder and name joined by a slash or a dot, or its file name as a whole word, or imports it from the same folder; and to a new file when it holds a quoted pattern with a `*` that matches the new path.
 
 ## Citing the spec's behaviour lines
 
