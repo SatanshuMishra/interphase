@@ -6,6 +6,7 @@ import sys
 USAGE = "usage: python3 read_back.py --record RECORD"
 HEADING = "How we will know it works"
 SURFACES_HEADING = "Surfaces that could not be driven"
+TARGETS_HEADING = "Targets that cannot be met or measured here"
 
 
 def load_sibling(name):
@@ -72,13 +73,34 @@ def questions(record, criteria):
     )
 
 
+def target_question(criterion, detail):
+    return (
+        "- %s %s: %s. Change the limit, relax the rule that holds it out of reach, "
+        "or drop the measured target from the check?"
+        % (criterion["number"], render_record.one_line(criterion["title"]), render_record.clause(detail))
+    )
+
+
+def target_questions(record):
+    targeted = {criterion["number"]: criterion for _, criterion in check_record.target_criteria(record)}
+    return tuple(
+        target_question(targeted[entry["subject"]], entry["detail"])
+        for entry in record.get("feasibility", {}).get("results", ())
+        if entry["check"] == check_record.TARGET
+        and entry["status"] == record_seams.FAILED
+        and entry["subject"] in targeted
+    )
+
+
 def read_back(record):
     seams = tuple(record["seams"])
     criteria = tuple(record["criteria"])
     blocks = tuple("\n".join(seam_rows(seam, criteria)) for seam in seams)
     asked = questions(record, criteria)
     surfaces = ("\n".join((SURFACES_HEADING,) + asked),) if asked else ()
-    return "\n\n".join((HEADING,) + blocks + surfaces)
+    unmet = target_questions(record)
+    targets = ("\n".join((TARGETS_HEADING,) + unmet),) if unmet else ()
+    return "\n\n".join((HEADING,) + blocks + surfaces + targets)
 
 
 def parse_arguments(argv):
