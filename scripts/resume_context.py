@@ -16,13 +16,16 @@ PARTS_OF_PHASES = CONTINUING + (
     " before acting, and only these parts of {}, each with one Read call at its offset and limit:"
 )
 NOTHING_ELSE = (
-    "Read no other file of this plugin whole again, and never open its scripts or schemas. "
+    "Read no other file of this plugin whole again, except one the reading table in the Rules names for a phase you "
+    "have not reached yet, and never open its scripts or schemas. "
     "Open a section of another instruction file only when the phase you are in points at it."
 )
 PART = "- {}, {}: offset {}, limit {}"
 RULES = "Rules"
 AMEND = "Amend a spec"
-FIRST_PHASE_OF_AN_AMENDMENT = "Phase 6"
+DESIGN = "Phase 6"
+WRITE = "Phase 8"
+SENT_BACK_TO_DESIGN = (AMEND, WRITE)
 APPROVED = re.compile(r"^- read[- ]back approved\b", re.IGNORECASE | re.MULTILINE)
 INFERRED_INTENT = re.compile(r"^- I\d+ .*\(inferred\)$", re.MULTILINE)
 
@@ -199,12 +202,13 @@ def current_part(outcome, decisions):
         return "Phase 1"
     if is_amended(record):
         return AMEND
+    complete = passes_the_complete_check(record)
     if APPROVED.search(decisions):
-        return "Phase 8"
-    if passes_the_complete_check(record):
-        return "Phase 8" if INFERRED_INTENT.search(decisions) else "Phase 7"
+        return WRITE if complete else DESIGN
+    if complete:
+        return WRITE if INFERRED_INTENT.search(decisions) else "Phase 7"
     if "feasibility" in record or "probes" in record:
-        return "Phase 6"
+        return DESIGN
     if any(record.get(key) for key in ("rounds", "seams", "criteria", "steps")):
         return "Phase 4"
     return "Phase 3" if "outcomes" in record else "Phase 2"
@@ -226,7 +230,7 @@ def position_of(sections, part):
 def reading_parts(sections, part):
     rules = position_of(sections, RULES)
     current = position_of(sections, part)
-    following = position_of(sections, FIRST_PHASE_OF_AN_AMENDMENT) if part == AMEND else current
+    following = position_of(sections, DESIGN) if part in SENT_BACK_TO_DESIGN else current
     if rules is None or current is None or following is None:
         return ()
     later = tuple(section for index, section in enumerate(sections) if index >= following and index != current)

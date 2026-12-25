@@ -147,6 +147,37 @@ class AmendedTargetTest(TargetFeasibilityCase):
         self.assertEqual(code, 1, output)
         self.assertTrue(lf.failure_lines(output, "target 5.1", "25 MB"), output)
 
+    def unproven_amended(self, built, claimed_by_its_own_step=False):
+        base = lf.feasible_record()
+        unproven = {
+            "number": "5.3",
+            "title": "The meadow holds half the memory",
+            "text": "The meadow holds at most half of today's image memory.",
+            "seam": "script-cli",
+            "tests": [],
+            "unproven": "needs the owner's phone",
+            "target": {**HALVED, "today": "echo 50", "probe": "echo 50"},
+        }
+        owner = {**base["steps"][0], "criteria": ["5.1"] if claimed_by_its_own_step else ["5.1", "5.3"]}
+        alone = [{**lf.step("measure-memory", ["src/memory.py"]), "criteria": ["5.3"]}] if claimed_by_its_own_step else []
+        added = {**lf.step(lf.AMENDMENT_STEP, [lf.EXTRA]), "amendment": 1, "criteria": ["5.2"]}
+        return self.checked({**base, "criteria": base["criteria"] + [unproven], "steps": [owner] + alone + [added]}, built)
+
+    def test_an_unproven_target_no_build_delivered_is_still_judged_at_an_amendment(self):
+        code, output, _ = self.unproven_amended(built=())
+        self.assertEqual(code, 1, output)
+        self.assertTrue(lf.failure_lines(output, "target 5.3", "25 MB"), output)
+
+    def test_an_unproven_target_whose_step_locks_no_test_is_judged_at_every_amendment(self):
+        code, output, _ = self.unproven_amended(built=((lf.ROW_FILE, lf.LOCKED_TEST),), claimed_by_its_own_step=True)
+        self.assertEqual(code, 1, output)
+        self.assertTrue(lf.failure_lines(output, "target 5.3", "25 MB"), output)
+
+    def test_an_unproven_target_is_not_measured_again_once_its_step_is_built(self):
+        code, output, path = self.unproven_amended(built=((lf.ROW_FILE, lf.LOCKED_TEST),))
+        self.assertEqual(code, 0, output)
+        self.assertIn("amendment 1", target_detail(self.stored(path)))
+
     def test_a_target_no_build_delivered_is_still_judged_at_an_amendment(self):
         code, output, _ = self.amended(["5.2"], built=())
         self.assertEqual(code, 1, output)

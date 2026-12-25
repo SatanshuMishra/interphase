@@ -17,8 +17,9 @@ PHASES = str(ROOT / "core" / "phases.md")
 HEADING = "interphase run in progress: "
 DECISIONS_TEXT = "# Decisions\n\n- Totals are kept in cents.\n- The report runs nightly.\n"
 READ_NOTHING_ELSE = (
-    "Read no other file of this plugin whole again, and never open its scripts or schemas. Open a section of another "
-    "instruction file only when the phase you are in points at it."
+    "Read no other file of this plugin whole again, except one the reading table in the Rules names for a phase you "
+    "have not reached yet, and never open its scripts or schemas. Open a section of another instruction file only "
+    "when the phase you are in points at it."
 )
 APPROVAL = "- Read-back approved.\n"
 INFERRED = "# Decisions\n\n## Intent\n\n- I1 Goal: Totals add up. (inferred)\n"
@@ -107,6 +108,14 @@ def reading_lines(text, current):
     position = titles.index(current)
     now = tuple(reading_line("now", text, title) for title in (titles[0], current))
     return now + tuple(reading_line("when you reach it", text, title) for title in titles[position + 1:])
+
+
+def written_lines(text):
+    titles = tuple(title for _, title in heading_lines(text))
+    spec = next(title for title in titles if title.startswith("Phase 8:"))
+    design = next(position for position, title in enumerate(titles) if title.startswith("Phase 6:"))
+    now = tuple(reading_line("now", text, title) for title in (titles[0], spec))
+    return now + tuple(reading_line("when you reach it", text, title) for title in titles[design:] if title != spec)
 
 
 def finished_record(**fields):
@@ -429,14 +438,8 @@ class ResumeContextTest(unittest.TestCase):
             ("changed since the check", changed, DECISIONS_TEXT, "Phase 6: Design the Steps"),
             ("ready to read back", finished, DECISIONS_TEXT, "Phase 7: Read back"),
             ("only spoken of", finished, "- Nothing ships until the read-back is approved.\n", "Phase 7: Read back"),
-            ("approved", finished, DECISIONS_TEXT + APPROVAL, "Phase 8: Write the spec and the Steps"),
-            (
-                "approved in the owner's words",
-                finished,
-                "- Read-back approved by the owner on 2026-12-24.\n",
-                "Phase 8: Write the spec and the Steps",
-            ),
-            ("unattended and complete", finished, INFERRED, "Phase 8: Write the spec and the Steps"),
+            ("approved with a failed check", unmet, DECISIONS_TEXT + APPROVAL, "Phase 6: Design the Steps"),
+            ("approved and changed since the check", changed, DECISIONS_TEXT + APPROVAL, "Phase 6: Design the Steps"),
             ("unattended and unchecked", without(finished, "feasibility"), INFERRED, "Phase 6: Design the Steps"),
         )
         for label, entry, decisions, current in cases:
@@ -444,6 +447,14 @@ class ResumeContextTest(unittest.TestCase):
                 named, found, phases = self.parts_named(entry, decisions)
                 self.assertEqual(named, reading_lines(phases, current))
                 self.assertIn(READ_NOTHING_ELSE, found.splitlines())
+        for label, decisions in (
+            ("approved", DECISIONS_TEXT + APPROVAL),
+            ("approved in the owner's words", "- Read-back approved by the owner on 2026-12-24.\n"),
+            ("unattended and complete", INFERRED),
+        ):
+            with self.subTest(label):
+                named, _, phases = self.parts_named(finished, decisions)
+                self.assertEqual(named, written_lines(phases))
         with self.subTest("an amendment"):
             named, _, phases = self.parts_named(amended, DECISIONS_TEXT + APPROVAL)
             titles = tuple(title for _, title in heading_lines(phases))
@@ -462,7 +473,7 @@ class ResumeContextTest(unittest.TestCase):
 
     def test_the_line_ranges_come_from_the_file_as_it_is(self):
         named, _, phases = self.parts_named(finished_record(), APPROVAL, SMALL_PHASES)
-        self.assertEqual(named, reading_lines(phases, "Phase 8: Part 8"))
+        self.assertEqual(named, written_lines(phases))
         self.assertEqual(named[0], "- now, Rules: offset 5, limit 4")
 
     def test_a_phases_file_without_its_headings_is_named_whole(self):

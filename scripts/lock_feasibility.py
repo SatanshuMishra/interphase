@@ -379,18 +379,30 @@ def target_outcome(target, checkout):
     )
 
 
-def delivered_before(criterion, steps, at_head, root):
+def claims(step, criterion):
+    return criterion.get("number") in check_record.step_criteria(step)
+
+
+def proving_rows(criterion, rows, steps):
+    own = check_record.criterion_tests(criterion)
+    if own:
+        return own
+    claiming = frozenset(name for name, step in check_record.steps_by_name(steps).items() if claims(step, criterion))
+    return tuple(row for row in rows if row["step"] in claiming)
+
+
+def delivered_before(criterion, rows, steps, at_head, root):
     latest = max((amendment_of(step) for step in steps), default=0)
     amending = tuple(step for step in steps if amendment_of(step) == latest)
-    if not latest or any(criterion.get("number") in check_record.step_criteria(step) for step in amending):
+    if not latest or any(claims(step, criterion) for step in amending):
         return None
-    rows = check_record.criterion_tests(criterion)
-    return latest if all(built_before(row, steps, at_head, root) for row in rows) else None
+    proving = proving_rows(criterion, rows, steps)
+    return latest if proving and all(built_before(row, steps, at_head, root) for row in proving) else None
 
 
-def target_result(who, criterion, steps, at_head, checkout):
+def target_result(who, criterion, rows, steps, at_head, checkout):
     subject = criterion["number"] if check_items.is_text(criterion.get("number")) else who
-    amendment = delivered_before(criterion, steps, at_head, checkout.root)
+    amendment = delivered_before(criterion, rows, steps, at_head, checkout.root)
     if amendment is not None:
         return result("target", subject, True, "agreed before amendment %d, which does not claim it" % amendment)
     problems = check_record.check_target(who, criterion)
@@ -402,7 +414,7 @@ def target_result(who, criterion, steps, at_head, checkout):
 
 def target_results(record, steps, at_head, checkout):
     return tuple(
-        target_result(who, criterion, steps, at_head, checkout)
+        target_result(who, criterion, locked_rows(record), steps, at_head, checkout)
         for who, criterion in check_record.target_criteria(record)
     )
 
