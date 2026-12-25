@@ -78,8 +78,16 @@ A Step, rendered before every other Step in the items file with role check-autho
 _Avoid_: test writer, referee Step
 
 **Feasibility check**:
-A check, made before a test is locked, that the planned test can pass inside the planned write-sets: what it loads and needs is reachable, its behaviour is absent today, and every existing test it can break is owned or named unaffected; it also shows whether each measured target can be reached.
+A check, made before a test is locked, that the planned test can pass inside the planned write-sets: what it loads and needs is reachable, its behaviour is absent today, every existing test it can break is owned or named unaffected, and it has a home; it also shows whether each measured target can be reached.
 _Avoid_: lock check, viability check
+
+**Test's home**:
+Where the test of a check stays in the suite: a row of an existing test, a new test in an existing test file, or a new test file, preferred in that order.
+_Avoid_: test location, test placement
+
+**Homes file**:
+The optional file beside the interview record that says why a new test file is needed, and which tests of an existing test file are merged first or why none are.
+_Avoid_: placement file, merge list
 
 **Measured target**:
 A number the built product must reach, such as a memory, size, speed or coverage figure, that a criterion states with today's value, the command that measures it, and the parts or probe that show it can be reached under the spec's other rules.

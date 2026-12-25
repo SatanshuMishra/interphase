@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.26.0
+
+- A check's test finds a home before it is written: a row of an existing table-driven test of the code the check needs, then a new test in that code's existing test file, then a new test file. `lock_feasibility.py` refuses a new test file while HEAD holds one named for the code the row needs, unless the plan says why none can hold the test.
+- An optional file beside the record, `docs/specs/<slug>.homes.json`, holds those reasons. For each existing test file a row lands in, it lists the tests to merge first or says why no two assert the same outcome through the same interface, and the feasibility check refuses a file with neither.
+- The tasks say whether a test in an existing file is an existing test that gains rows or a new test. The check-author's task gives the merges to do before any row is added, and how to show that each lost nothing.
+- The render script refuses a plan whose homes file changed since the feasibility check ran.
+- An amendment's new and changed rows follow the same rule, and rows an earlier build delivered are not judged. The interview record's and the items file's formats are unchanged. `docs/adr/0016` holds the reasons.
+
 ## 0.25.0
 
 - A criterion that states a measured target, a number the built product must reach, holds a `target` in the record: its unit, whether it is a ceiling or a floor, the limit or the share of today's value, the command that measures today's value, and either the parts of the total at their smallest or a probe of the best value that can be reached. `lock_feasibility.py` runs those commands on the committed HEAD and refuses a target the spec's other rules put out of reach, one with no showing and one it cannot measure. At an amendment, a target the amendment does not claim is left alone only once a locked test of its own, or of the Step that claims it when the criterion is unproven, is at HEAD.
