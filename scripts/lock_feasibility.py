@@ -29,6 +29,18 @@ TEST_NAMES = ("test_*", "*_test.*", "*.test.*", "*.spec.*")
 GENERIC_STEMS = frozenset(
     ("index", "page", "layout", "route", "template", "loading", "error", "main", "mod", "lib", "utils", "__init__")
 )
+TEST_PREFIX = "test_"
+TEST_SUFFIXES = ("_test", ".test", ".spec", "_spec")
+STEM_JOINTS = ("_", "-", ".")
+MOST_CANDIDATES = 3
+SCRIPT_TEST_RE = re.compile(r"^\s*(?:it|test)(?:\.(?:only|skip|each|concurrent|failing|fails|todo))*\s*[(`]", re.MULTILINE)
+SCRIPT_EXTENSIONS = (".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts")
+TEST_PATTERNS = {
+    ".py": re.compile(r"^\s*(?:async\s+)?def\s+test\w*\s*\(", re.MULTILINE),
+    ".dart": re.compile(r"^\s*(?:test|testWidgets)\s*\(", re.MULTILINE),
+    ".go": re.compile(r"^func\s+Test\w*\s*\(", re.MULTILINE),
+    **{extension: SCRIPT_TEST_RE for extension in SCRIPT_EXTENSIONS},
+}
 QUOTED_RE = re.compile(r"'([^'\n]*)'|\"([^\"\n]*)\"")
 
 
@@ -42,6 +54,7 @@ def load_sibling(name):
 atomic_file = load_sibling("atomic_file")
 check_items = load_sibling("check_items")
 check_record = load_sibling("check_record")
+row_homes = load_sibling("row_homes")
 
 
 class CannotStart(Exception):
@@ -149,10 +162,6 @@ def is_file_in(path, paths):
     return posixpath.normpath(path) in frozenset(posixpath.normpath(other) for other in paths)
 
 
-def row_subject(row):
-    return "%s::%s" % (row["file"], row["name"])
-
-
 def load_detail(path, step, at_head, writable, locked):
     if is_file_in(path, at_head):
         return (True, "at HEAD")
@@ -165,7 +174,7 @@ def load_detail(path, step, at_head, writable, locked):
 
 def load_results(row, at_head, writable, locked):
     return tuple(
-        result("loads", "%s %s" % (row_subject(row), path), passed, detail)
+        result("loads", "%s %s" % (row_homes.row_subject(row), path), passed, detail)
         for path in path_list(row, check_record.LOADS)
         for passed, detail in (load_detail(path, row["step"], at_head, writable, locked),)
     )
@@ -175,7 +184,7 @@ def need_results(row, writable):
     return tuple(
         result(
             "needs",
-            "%s %s" % (row_subject(row), path),
+            "%s %s" % (row_homes.row_subject(row), path),
             is_at(path, writable),
             "written by %s or a Step it comes after" % row["step"]
             if is_at(path, writable)
@@ -267,20 +276,20 @@ def absent_results(row, steps, at_head, checkout):
         return (
             result(
                 "absent",
-                row_subject(row),
+                row_homes.row_subject(row),
                 True,
                 "built before amendment %d: its locked test is at HEAD" % amendment,
             ),
         )
     absent = row.get(check_record.ABSENT)
     if absent is None:
-        return (result("absent", row_subject(row), False, "no absent, though every load exists at HEAD"),)
+        return (result("absent", row_homes.row_subject(row), False, "no absent, though every load exists at HEAD"),)
     if not check_record.is_absent(absent):
         return (
-            result("absent", row_subject(row), False, "absent is not an object with exactly command and shows"),
+            result("absent", row_homes.row_subject(row), False, "absent is not an object with exactly command and shows"),
         )
     passed, detail = absent_outcome(absent, checkout)
-    return (result("absent", row_subject(row), passed, detail),)
+    return (result("absent", row_homes.row_subject(row), passed, detail),)
 
 
 def row_results(row, steps, at_head, locked, checkout):
@@ -427,6 +436,201 @@ def is_test_file(path):
     )
 
 
+def file_stem(path):
+    return posixpath.splitext(posixpath.basename(path))[0]
+
+
+def file_extension(path):
+    return posixpath.splitext(path)[1]
+
+
+def tested_stem(test):
+    stem = file_stem(test)
+    bare = stem[len(TEST_PREFIX) :] if stem.startswith(TEST_PREFIX) else stem
+    return next((bare[: -len(suffix)] for suffix in TEST_SUFFIXES if bare.endswith(suffix)), bare)
+
+
+def is_named_for(test, product):
+    stem = file_stem(product)
+    rest = tested_stem(test)
+    return stem not in GENERIC_STEMS and (rest == stem or rest.startswith(tuple(stem + joint for joint in STEM_JOINTS)))
+
+
+def tested_files(row, steps, at_head):
+    needs = path_list(row, check_record.NEEDS)
+    if needs:
+        return needs
+    owner = check_record.steps_by_name(steps).get(row["step"], {})
+    return tuple(
+        path for path in sorted(check_items.step_files(owner)) if is_file_in(path, at_head) and not is_test_file(path)
+    )
+
+
+def home_candidates(row, steps, at_head):
+    products = tested_files(row, steps, at_head)
+    stems = frozenset(file_stem(product) for product in products)
+    found = tuple(
+        test
+        for test in at_head
+        if is_test_file(test)
+        and file_extension(test) == file_extension(row["file"])
+        and any(is_named_for(test, product) for product in products)
+    )
+    return tuple(sorted(found, key=lambda test: (tested_stem(test) not in stems, test)))
+
+
+def holds_test(text, name):
+    return any(has_word(text, form) for form in row_homes.name_forms(name))
+
+
+def test_count(path, text):
+    pattern = TEST_PATTERNS.get(file_extension(path))
+    return None if pattern is None else len(pattern.findall(text))
+
+
+def home_text(root, path):
+    return head_text(root, posixpath.normpath(path))
+
+
+def existing_place(row, entries, root):
+    merges = row_homes.merges_of(row["file"], entries)
+    if any(row_homes.same_test(row["name"], merge["into"]) for merge in merges):
+        return row_homes.EXISTING_TEST
+    return row_homes.EXISTING_TEST if holds_test(home_text(root, row["file"]), row["name"]) else row_homes.NEW_TEST
+
+
+def named_candidates(candidates):
+    shown = ", ".join(candidates[:MOST_CANDIDATES])
+    more = len(candidates) - MOST_CANDIDATES
+    return "%s and %d more" % (shown, more) if more > 0 else shown
+
+
+def new_file_home(row, steps, at_head, entries, homes_name):
+    candidates = home_candidates(row, steps, at_head)
+    if not candidates:
+        return (True, "%s: no test file at HEAD is named for the code it tests" % row_homes.NEW_FILE)
+    entry = row_homes.entry_for(row["file"], entries)
+    if entry is not None and row_homes.NEW in entry:
+        return (True, "%s: %s" % (row_homes.NEW_FILE, entry[row_homes.NEW]))
+    return (
+        False,
+        "%s, though HEAD holds %s, named for the code it tests; name one of them as the row's file, "
+        "or list %s in %s with new and why none of them can hold its tests"
+        % (row_homes.NEW_FILE, named_candidates(candidates), row["file"], homes_name),
+    )
+
+
+def row_home_result(row, steps, at_head, entries, homes_name, root):
+    if is_file_in(row["file"], at_head):
+        passed, detail = (True, existing_place(row, entries, root))
+    else:
+        passed, detail = new_file_home(row, steps, at_head, entries, homes_name)
+    return result(row_homes.HOME, row_homes.row_subject(row), passed, detail)
+
+
+def holding_text(path, root):
+    count = test_count(path, home_text(root, path))
+    return "" if count is None else "it holds %d %s today; " % (count, "test" if count == 1 else "tests")
+
+
+def file_home_result(path, entries, homes_name, root):
+    held = holding_text(path, root)
+    entry = row_homes.entry_for(path, entries)
+    if entry is not None and row_homes.DISTINCT in entry:
+        return result(row_homes.HOME, path, True, "%sdistinct: %s" % (held, entry[row_homes.DISTINCT]))
+    if entry is not None and row_homes.MERGE in entry:
+        merges = "; ".join("%s into %s" % (", ".join(merge["tests"]), merge["into"]) for merge in entry[row_homes.MERGE])
+        return result(row_homes.HOME, path, True, "%smerge: %s" % (held, merges))
+    return result(
+        row_homes.HOME,
+        path,
+        False,
+        "%slist it in %s with merge, naming the tests that %s, or with distinct and why no two do"
+        % (held, homes_name, row_homes.SHARED_OUTCOME),
+    )
+
+
+def shape_faults(data, homes_name):
+    entries = row_homes.parsed(data)
+    if entries is None:
+        return ((homes_name, row_homes.NOT_AN_ARRAY),)
+    return tuple((homes_name, message) for entry in entries for message in row_homes.entry_faults(entry))
+
+
+def merge_head_faults(entry, rows, text):
+    path = entry["file"]
+    unheld = tuple(
+        (path, "merge names %s, which the file does not hold at HEAD" % name)
+        for merge in entry[row_homes.MERGE]
+        for name in merge["tests"]
+        if not holds_test(text, name)
+    )
+    merged_away = tuple(
+        (path, "merge takes away the row's test %s; name %s as the row's test" % (row["name"], merge["into"]))
+        for merge in entry[row_homes.MERGE]
+        for row in rows
+        if not row_homes.same_test(row["name"], merge["into"])
+        and any(row_homes.same_test(row["name"], name) for name in merge["tests"])
+    )
+    return unheld + merged_away
+
+
+def head_faults(entry, rows, at_head, root):
+    path = entry["file"]
+    held = is_file_in(path, at_head)
+    kind = row_homes.declaration(entry)
+    if kind == row_homes.NEW:
+        return ((path, "new is for a file that is not there, and this one is at HEAD"),) if held else ()
+    if not held:
+        return ((path, "%s is for an existing file, and this one is not at HEAD" % kind),)
+    return merge_head_faults(entry, rows, home_text(root, path)) if kind == row_homes.MERGE else ()
+
+
+def rows_of(path, rows):
+    return tuple(row for row in rows if row_homes.same_file(row["file"], path))
+
+
+def entry_head_faults(entry, rows, judged, at_head, root):
+    path = entry["file"]
+    if not rows_of(path, rows):
+        return ((path, "it is listed, and no row names it"),)
+    own = rows_of(path, judged)
+    return head_faults(entry, own, at_head, root) if own else ()
+
+
+def repeated_entry_faults(entries):
+    return tuple(
+        (entry["file"], "it is listed twice")
+        for position, entry in enumerate(entries)
+        if row_homes.entry_for(entry["file"], entries[:position]) is not None
+    )
+
+
+def homes_file_results(data, rows, judged, at_head, homes_name, root):
+    if data is None:
+        return ()
+    entries = row_homes.sound_entries(data)
+    faults = (
+        shape_faults(data, homes_name)
+        + repeated_entry_faults(entries)
+        + tuple(fault for entry in entries for fault in entry_head_faults(entry, rows, judged, at_head, root))
+    )
+    return tuple(result(row_homes.HOME, path, False, "%s: %s" % (homes_name, message)) for path, message in faults) + (
+        result(row_homes.HOMES, homes_name, True, row_homes.digest_detail(data)),
+    )
+
+
+def home_results(rows, steps, at_head, root, homes_name, data):
+    judged = tuple(row for row in rows if built_before(row, steps, at_head, root) is None)
+    entries = row_homes.sound_entries(data)
+    existing = check_record.distinct_paths(row["file"] for row in judged if is_file_in(row["file"], at_head))
+    return (
+        tuple(row_home_result(row, steps, at_head, entries, homes_name, root) for row in judged)
+        + tuple(file_home_result(path, entries, homes_name, root) for path in existing)
+        + homes_file_results(data, rows, judged, at_head, homes_name, root)
+    )
+
+
 def path_refs(test, changed):
     stem_path, _ = posixpath.splitext(changed)
     folder = posixpath.dirname(changed)
@@ -524,21 +728,22 @@ def unaffected_results(record, steps, at_head, locked, root):
     )
 
 
-def all_results(record, root, checkout):
+def all_results(record, root, checkout, homes_name, homes):
     at_head = head_files(root)
     steps = record_steps(record)
     locked = record_locked(record)
     rows = tuple(
         entry for row in locked_rows(record) for entry in row_results(row, steps, at_head, locked, checkout)
     )
+    placed = home_results(locked_rows(record), steps, at_head, root, homes_name, homes)
     targets = target_results(record, steps, at_head, checkout)
-    return rows + targets + unaffected_results(record, steps, at_head, locked, root)
+    return rows + placed + targets + unaffected_results(record, steps, at_head, locked, root)
 
 
-def checked(record, root):
+def checked(record, root, homes_name, homes):
     checkout = Checkout(root)
     try:
-        results = all_results(record, root, checkout)
+        results = all_results(record, root, checkout, homes_name, homes)
     finally:
         leftover = checkout.remove()
     return results, leftover
@@ -583,8 +788,14 @@ def main(argv):
     if record is None:
         print("cannot read: " + record_path, file=sys.stderr)
         return 2
+    homes_path = row_homes.homes_path(record_path)
     try:
-        results, leftover = checked(record, root)
+        homes = row_homes.read_homes(record_path)
+    except OSError:
+        print("cannot read: %s" % homes_path, file=sys.stderr)
+        return 2
+    try:
+        results, leftover = checked(record, root, homes_path.name, homes)
     except CannotStart as exc:
         print("cannot run git in %s: %s" % (repo, exc), file=sys.stderr)
         return 2
