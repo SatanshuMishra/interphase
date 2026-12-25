@@ -11,7 +11,6 @@ USAGE = "usage: python3 spec_census.py --record RECORD SPEC"
 CANNOT_RUN = 2
 BRIEF_LANE = "Lane: brief."
 PROBLEM = "problem"
-RENDERED_SECTION = "test seams"
 FAILURE_INPUTS = "likely failure inputs"
 ASSUMPTIONS = "assumptions"
 SECTIONS_WITHOUT_BEHAVIOUR = (
@@ -19,7 +18,7 @@ SECTIONS_WITHOUT_BEHAVIOUR = (
     "intent",
     "evidence",
     "reproduction and cause",
-    RENDERED_SECTION,
+    "test seams",
     "out of scope",
 )
 PARTS_WITHOUT_BEHAVIOUR = ("reuse and change", "risks")
@@ -50,7 +49,7 @@ check_spec = load_sibling("check_spec")
 
 
 def holds_behaviour(reading):
-    if reading.section in (None, RENDERED_SECTION):
+    if reading.section is None:
         return False
     if reading.part == FAILURE_INPUTS:
         return True
