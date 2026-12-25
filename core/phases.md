@@ -127,7 +127,7 @@ An amendment reads `questioning.md` and `items.md` before it changes the record.
 - Show beside that output each warning the complete check of phase 6 printed about the size of the done list, word for word. It asks nothing and holds back no approval.
 - Ask for approval with the AskUserQuestion tool, with the options "Approve" and "Change something". This is the only question the tool asks in a run.
 - When the user changes something, settle it in a frontier round and read back again. Loop until the user approves.
-- Save the approval to the decisions file. From here the run is autonomous to the end.
+- Save the approval to the decisions file as the line `- Read-back approved.` From here the run is autonomous to the end.
 
 ## Phase 8: Write the spec and the Steps
 

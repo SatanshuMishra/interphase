@@ -108,7 +108,7 @@ class ReadmeTest(unittest.TestCase):
             section,
         )
         self.assertIn(
-            "and tells Claude to re-read the record, the decisions and the phases before going on",
+            "and tells Claude to re-read the record, the decisions and only the parts of the phases the run still needs before going on",
             section,
         )
 
