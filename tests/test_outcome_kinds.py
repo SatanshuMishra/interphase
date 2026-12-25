@@ -89,6 +89,7 @@ def complete_record(outcomes):
                 "title": "The total adds up",
                 "text": "WHEN the app is given a total, THE SYSTEM SHALL return it unchanged.",
                 "seam": "script-cli",
+                "cites": ["The app returns the total it is given."],
                 "acceptance": [EXACT_LINE],
                 "tests": [ROW_A],
             }

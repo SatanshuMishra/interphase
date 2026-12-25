@@ -9,7 +9,7 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-from feasibility_fixture import feasible
+from feasibility_fixture import citing, feasible
 
 TIMEOUT = 60
 RUNNABLE_SEAM = {
@@ -268,7 +268,7 @@ class ReadBackLinesTest(unittest.TestCase):
             specs.mkdir(parents=True)
             spec_path = specs / "demo.md"
             spec_path.write_text(template, encoding="utf-8")
-            record_path = write_record(base, complete_record())
+            record_path = write_record(base, citing(complete_record(), template))
             code, output = run(
                 [
                     script_path("render_record.py"),

@@ -10,6 +10,7 @@ import unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import test_check_author_lane
+from feasibility_fixture import citing
 
 TIMEOUT = 60
 FILE_SIZE_LIMIT = 1024
@@ -127,12 +128,10 @@ class RecordWriteTest(unittest.TestCase):
             specs = pathlib.Path(base) / "docs" / "specs"
             specs.mkdir(parents=True)
             spec_path = specs / "demo.md"
-            spec_path.write_text(
-                (repository_root() / "core" / "templates" / "spec-feature.md").read_text(encoding="utf-8"),
-                encoding="utf-8",
-            )
+            template = (repository_root() / "core" / "templates" / "spec-feature.md").read_text(encoding="utf-8")
+            spec_path.write_text(template, encoding="utf-8")
             record_path = pathlib.Path(base) / "demo.record.json"
-            record_path.write_text(json.dumps(padded_record()), encoding="utf-8")
+            record_path.write_text(json.dumps(citing(padded_record(), template)), encoding="utf-8")
             before = spec_path.read_bytes()
             names = listing(specs)
             arguments = [

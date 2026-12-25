@@ -9,7 +9,7 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-from feasibility_fixture import feasible
+from feasibility_fixture import citing, feasible
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 BRIEF = ROOT / "core" / "brief.md"
@@ -74,7 +74,7 @@ FILLED_BRIEF = (
     "Lane: brief.\n\n"
     "Date: 2026-10-09.\n\n"
     "## 1. Problem\n\n"
-    "Add a total row to the stock report, and list low-stock products by name as the stock report does.\n\n"
+    "> Add a total row to the stock report, and list low-stock products by name as the stock report does.\n\n"
     + CHANGE
     + "## 2. Intent\n\n"
     "- I1 Goal: the stock report shows the total quantity and the low-stock list reads alphabetically (inferred)\n"
@@ -358,7 +358,7 @@ class CoreBriefTest(unittest.TestCase):
             record_path = pathlib.Path(folder) / "stock-report.record.json"
             items_path = pathlib.Path(folder) / "stock-report.items.json"
             spec_path.write_text(FILLED_BRIEF, encoding="utf-8")
-            record_path.write_text(json.dumps(feasible(brief_record())), encoding="utf-8")
+            record_path.write_text(json.dumps(citing(feasible(brief_record()), FILLED_BRIEF)), encoding="utf-8")
             argv = ["--record", str(record_path), "--spec", str(spec_path), "--items", str(items_path)]
             output = io.StringIO()
             with contextlib.redirect_stdout(output):

@@ -2,15 +2,16 @@ import importlib.util
 import pathlib
 
 
-def load_check_record():
-    path = pathlib.Path(__file__).resolve().parents[1] / "scripts" / "check_record.py"
-    spec = importlib.util.spec_from_file_location("check_record", str(path))
+def load_script(name):
+    path = pathlib.Path(__file__).resolve().parents[1] / "scripts" / (name + ".py")
+    spec = importlib.util.spec_from_file_location(name, str(path))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-record_checker = load_check_record()
+record_checker = load_script("check_record")
+spec_census = load_script("spec_census")
 
 
 def listed(value):
@@ -28,6 +29,12 @@ def passed_results(record):
         for path in listed(row.get(key))
         if isinstance(path, str)
     ]
+
+
+def citing(record, spec_text):
+    units = spec_census.behaviour_units(spec_census.read_spec(spec_text))
+    first, *others = record["criteria"]
+    return {**record, "criteria": [{**first, "cites": [unit.text for unit in units]}] + others}
 
 
 def feasible(record):

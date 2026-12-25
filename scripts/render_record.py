@@ -13,7 +13,7 @@ RENDERED = "spec.rendered"
 CANNOT_RUN = 2
 AMENDMENT_RE = re.compile(r"[1-9][0-9]*")
 PROVES = "Done-list checks this Step makes pass:"
-FAILURE_INPUTS = "Likely failure inputs, which no check tests:"
+FAILURE_INPUTS = "Likely failure inputs:"
 SENTENCE_ENDS = (".", "!", "?", "\u2026")
 CARRIED = ("after", "contract_group", "type", "complexity", "file_notes", "msp")
 LINE_BREAK_RE = re.compile(r"\r\n|\r|\n")
@@ -45,6 +45,7 @@ def load_sibling(name):
 
 check_record = load_sibling("check_record")
 check_spec = load_sibling("check_spec")
+spec_census = load_sibling("spec_census")
 atomic_file = load_sibling("atomic_file")
 handoff_gate = load_sibling("handoff_gate")
 metrics_record = load_sibling("metrics_record")
@@ -433,6 +434,7 @@ def render(record_text, spec_text, spec_path, amendment=None):
         + assumption_errors(steps, lines)
         + risk_errors(record, lines)
         + failure_input_errors(lines)
+        + spec_census.findings(record, spec_text)
     )
     if errors:
         return (errors, None, None)

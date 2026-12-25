@@ -11,13 +11,14 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-from feasibility_fixture import feasible
+from feasibility_fixture import citing, feasible
 
 ELLIPSIS = "…"
+DECISION = "The app returns the total it is given."
 REQUEST = (
     "# Demo feature\n\n"
     "## 1. Problem\n\nAdd a total to the app.\n\n"
-    "## 4. Decisions\n\nThe app returns the total it is given.\n\n"
+    "## 4. Decisions\n\n" + DECISION + "\n\n"
 )
 SEAMS_SECTION = (
     "## 5. Test seams\n\n"
@@ -132,6 +133,7 @@ def record():
                 "title": "The total adds up",
                 "text": "Given a total, when the app returns it, then it is unchanged.",
                 "seam": "unit-tests",
+                "cites": [DECISION],
                 "acceptance": [dict(APP_LINE)],
                 "tests": [dict(ROW)],
             },
@@ -302,6 +304,13 @@ class RenderFixture:
 
 
 class RenderRecordTest(RenderFixture, unittest.TestCase):
+    def test_a_spec_line_no_check_cites_is_refused_by_name_and_nothing_is_written(self):
+        spec_text = SPEC_TEXT.replace(DECISION, DECISION + " A press under 0.18 second makes nothing.")
+        self.assertEqual(
+            self.refused(record(), spec_text),
+            "error: spec line 9 states behaviour that no check cites: A press under 0.18 second makes nothing.\n",
+        )
+
     def test_render_writes_the_whole_test_seams_section(self):
         with tempfile.TemporaryDirectory() as folder:
             spec_text, _ = self.rendered(folder, record())
@@ -400,7 +409,7 @@ class RenderRecordTest(RenderFixture, unittest.TestCase):
             ("the spec has no Test seams section", record(), NO_SEAMS_SPEC, "error: spec has no Test seams section\n"),
             (
                 "the spec has only an Acceptance criteria section",
-                record(),
+                {**record(), "uncited": [{"text": "5.1 {{name}}", "kind": "label"}]},
                 OLD_SECTION_SPEC,
                 "error: spec has no Test seams section\n",
             ),
@@ -621,11 +630,12 @@ class FailureInputRenderTest(RenderFixture, unittest.TestCase):
 
     def test_each_builder_task_ends_with_the_specs_failure_inputs(self):
         with tempfile.TemporaryDirectory() as folder:
-            _, items_text = self.rendered(folder, record(), self.spec_with(self.INPUTS))
+            spec_text = self.spec_with(self.INPUTS)
+            _, items_text = self.rendered(folder, citing(record(), spec_text), spec_text)
             findings = self.load("check_items").check_file(str(pathlib.Path(folder) / ITEMS_PATH))
         self.assertEqual(tuple(finding for finding in findings if finding[0] == "error"), ())
         tasks = {step["name"]: step["task"] for step in json.loads(items_text)}
-        ending = "\n\nLikely failure inputs, which no check tests:\n\n" + self.INPUTS
+        ending = "\n\nLikely failure inputs:\n\n" + self.INPUTS
         self.assertTrue(tasks["build-app"].endswith(ENTRY_5_1 + ending))
         self.assertTrue(tasks["tune-app"].endswith(ENTRY_5_2 + ending))
         self.assertNotIn("An empty list", tasks["check-author-first"])
@@ -792,7 +802,7 @@ class CheckAuthorRenderTest(RenderFixture, unittest.TestCase):
         self.assertEqual([item["name"] for item in items], ["fix-app"])
 
     def test_record_without_a_locked_list_has_no_check_author(self):
-        items = self.items_of(phone_only(record()))
+        items = self.items_of(citing(phone_only(record()), SPEC_TEXT))
         self.assertEqual([item["name"] for item in items], ["tune-app"])
 
 

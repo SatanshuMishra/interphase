@@ -90,7 +90,7 @@ def fixtures():
     tests = repository_root() / "tests"
     lane = load_path("owned_formats_render_lane", tests / "test_check_author_lane.py")
     kinds = load_path("owned_formats_render_kinds", tests / "test_outcome_kinds.py")
-    return lane.complete_record(), kinds.SPEC_WITHOUT_KIND
+    return feasibility().citing(lane.complete_record(), kinds.SPEC_WITHOUT_KIND), kinds.SPEC_WITHOUT_KIND
 
 
 def vendored_errors(name, value):
