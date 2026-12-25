@@ -11,6 +11,7 @@ Write every file under `docs/specs/` at the user's repository root.
 | `<slug>.md` | the spec, from the pathway template |
 | `<slug>.decisions.md` | `# Decisions for <title>`, one sentence, then `## Intent` with one `- I<n>` line per intent line and `## Decisions` with one `- ` line per settled decision |
 | `<slug>.record.json` | the interview record: seams, acceptance criteria and Step designs, kept after hand-off |
+| `<slug>.homes.json` | optional: where the planned tests live, a JSON array the section "Where a test lives" describes, kept after hand-off |
 | `<slug>.items.json` | the Steps, a JSON array |
 | `<slug>.repro.<ext>` | bugs only: the draft failing test, kept as evidence |
 | `<slug>.guard.json` | working file for the tree guard, deleted at hand-off |
@@ -44,7 +45,7 @@ In a case table, each domain lists the classes of one input that the code tells 
 
 Write a text criterion as Phase 4 of `${CLAUDE_PLUGIN_ROOT}/core/phases.md` says.
 
-In phase 8, run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/render_record.py" --record docs/specs/<slug>.record.json --spec docs/specs/<slug>.md --items docs/specs/<slug>.items.json`. It writes the spec's Test seams section and the whole items file from the record: every Step's `acceptance`, `spec_ref` and `source`, and its task followed by one entry for each done-list check the Step makes pass, with the check's seam, its test, what the test is given and expects, its acceptance line, the classes a case table covers and the row's draft when it has one, then by the spec's likely failure inputs word for word. When the record has a `locked` list, it writes one check-author Step per msp among the Steps that own locked rows, named `check-author-<msp>`, with role `check-author` and that `msp`, which writes that msp's locked tests before anything is built. Its `files` are only that msp's locked paths, its `acceptance` is empty, its `spec_ref` names the criteria those rows prove, and its task names only those tests, each by file and name with its check's number and the Step whose task holds what it is given and expects. Each other Step comes after its own msp's check-author. The check-author task requires each test to fail today by an assertion failure or a missing module, never by a crash in the harness.
+In phase 8, run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/render_record.py" --record docs/specs/<slug>.record.json --spec docs/specs/<slug>.md --items docs/specs/<slug>.items.json`. It writes the spec's Test seams section and the whole items file from the record: every Step's `acceptance`, `spec_ref` and `source`, and its task followed by one entry for each done-list check the Step makes pass, with the check's seam, its test, what the test is given and expects, its acceptance line, the classes a case table covers and the row's draft when it has one, then by the spec's likely failure inputs word for word. When the record has a `locked` list, it writes one check-author Step per msp among the Steps that own locked rows, named `check-author-<msp>`, with role `check-author` and that `msp`, which writes that msp's locked tests before anything is built. For a test that goes into an existing file, both tasks say whether it is an existing test that gains rows or a new test there, and the check-author's task gives the merges to do first. Its `files` are only that msp's locked paths, its `acceptance` is empty, its `spec_ref` names the criteria those rows prove, and its task names only those tests, each by file and name with its check's number and the Step whose task holds what it is given and expects. Each other Step comes after its own msp's check-author. The check-author task requires each test to fail today by an assertion failure or a missing module, never by a crash in the harness.
 
 ### Acceptance line
 
@@ -74,6 +75,32 @@ Besides these, a judged line also has a `rubric` and `trials` of 3, and an exact
 ### Tests that refer to a changed file
 
 Never search for them yourself: `lock_feasibility.py` prints each one at HEAD that no Step lists and `unaffected` does not name. A test file is one in a folder named `test`, `tests`, `__tests__` or `spec`, or one named like `test_*`, `*_test.*`, `*.test.*` or `*.spec.*`. It refers to a changed file when its text holds that file's path without the extension, its folder and name joined by a slash or a dot, or its file name as a whole word, or imports it from the same folder; and to a new file when it holds a quoted pattern with a `*` that matches the new path.
+
+## Where a test lives
+
+A check proves the change. Where its test stays in the suite is decided second, in this order:
+
+1. a row of an existing table-driven test of the code the check needs: the row names that file and that test;
+2. a new test in that code's existing test file;
+3. a new test file, only when that code has no test file, or `<slug>.homes.json` says why none of them can hold the test.
+
+When the file a test lands in already holds several tests that assert the same outcome through the same interface, plan their merge: the check-author Step merges them before it adds anything. A row that belongs in a merged test names the test the merge makes, never one it takes away.
+
+`docs/specs/<slug>.homes.json` is a JSON array, written only when a file needs an entry. Each entry holds `file`, a repository-relative path listed once, and exactly one of these keys, and no others:
+
+| Key | For | Value |
+|---|---|---|
+| `new` | a test file that is not at HEAD | why no existing test file of the code it tests can hold its tests, such as a file that another msp's rows already lock |
+| `merge` | an existing test file a row lands in | a non-empty list of `{"into": "<test name>", "tests": ["<name>", "<name>"]}`, each with two or more names of tests the file holds at HEAD |
+| `distinct` | an existing test file a row lands in | why no two tests in it assert the same outcome through the same interface |
+
+`lock_feasibility.py` reads each locked row's place from HEAD, except a row an earlier build delivered, and reports under the check name `home`:
+
+- Each row: it fails when the row's file is new, HEAD holds a test file with the same extension named for a file in the row's `needs`, and the homes file has no `new` entry for the row's file. With empty `needs` it looks at the files of the row's Step that exist at HEAD. Named for `total.py` means `test_total`, `total_test`, `total.test`, `total.spec` or `total_spec`, or one of these with more words after `total`; a general name such as `index` or `utils` never counts.
+- Each existing test file a row lands in: it fails until the homes file lists it with `merge` or `distinct`. Read the whole file before you write either.
+- Each fault of the homes file itself, such as an entry for a file no row names.
+
+When the homes file exists, a `homes` result holds its SHA-256, and the render script refuses the plan when the file changed since, so run the feasibility check again after every edit of it.
 
 ## Citing the spec's behaviour lines
 
@@ -124,6 +151,7 @@ Use no other fields. The only value `type` may take is `contract`, and the only 
 - List in `files` every path the Step creates or changes, including its tests, except a locked path.
 - Never design a check-author Step and never name a Step `check-author` or a name starting `check-author-`. The render script writes one per msp from the record's `locked` list and puts each in the `after` of every other Step of its msp, so each msp's locked tests ship before anything in it is built and no builder Step changes them.
 - Make every acceptance test fail against today's code. Never name a behaviour the code already has.
+- Before naming a row's test file, look for the existing test file named for the code the row needs. Name a test of that file when one can take the check's inputs as rows, and otherwise follow the order of the section "Where a test lives".
 - Load the code under test inside the test, never at import time, so a missing implementation fails the named test.
 - Set `complexity` to `simple` only for mechanical work with no assumptions. Only simple work may go to a cheaper builder.
 - During the interview, settle an assumption by asking it when it passes the hard bar. After the interview, fill it from the intent and add it to the Step's `assumptions`.
