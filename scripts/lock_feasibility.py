@@ -580,11 +580,13 @@ def main(argv):
     if not write_record(record_path, {**record, "feasibility": feasibility}):
         print("cannot write: " + record_path, file=sys.stderr)
         return 2
-    for entry in results:
+    unmet = tuple(entry for entry in results if entry["status"] != PASSED)
+    for entry in unmet:
         print("%s: %s %s: %s" % (entry["status"], entry["check"], entry["subject"], entry["detail"]))
+    print("feasibility: %d passed, %d not passed" % (len(results) - len(unmet), len(unmet)))
     if leftover is not None:
         print("warning: " + leftover, file=sys.stderr)
-    return 0 if all(entry["status"] == PASSED for entry in results) else 1
+    return 1 if unmet else 0
 
 
 if __name__ == "__main__":

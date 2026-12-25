@@ -579,8 +579,8 @@ def command_verify(args):
     snapshot = load_snapshot(args.snapshot)
     record = load_record(args.record) if args.record else None
     removed, failures = remove_new_caches(repo, snapshot)
-    for path in removed:
-        print(f"removed cache: {path}")
+    if removed:
+        print(f"removed cache paths: {len(removed)}")
     current = capture(repo, tuple(snapshot.get("owned", [])))
     findings = (
         list(failures)

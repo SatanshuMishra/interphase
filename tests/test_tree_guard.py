@@ -1017,7 +1017,7 @@ class TreeGuardTest(unittest.TestCase):
             self.assertFalse((repo / "pkg" / "__pycache__").exists(), output)
             self.assertFalse((repo / ".pytest_cache").exists(), output)
             self.assertFalse((repo / ".eslintcache").exists(), output)
-            self.assertIn("removed cache", output)
+            self.assertIn("removed cache paths: 6", output)
 
     def test_tree_guard_snapshot_records_existing_caches(self):
         guard = load_script("tree_guard")
