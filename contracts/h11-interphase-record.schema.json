@@ -372,6 +372,9 @@
           "items": {
             "$ref": "k1-acceptance.schema.json"
           }
+        },
+        "target": {
+          "$ref": "#/$defs/measured_target"
         }
       },
       "allOf": [
@@ -473,6 +476,104 @@
           }
         }
       ]
+    },
+    "measured_target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unit",
+        "bound",
+        "today"
+      ],
+      "properties": {
+        "unit": {
+          "$ref": "#/$defs/text"
+        },
+        "bound": {
+          "enum": [
+            "at-most",
+            "at-least"
+          ]
+        },
+        "limit": {
+          "type": "number"
+        },
+        "times_today": {
+          "type": "number",
+          "minimum": 0,
+          "not": {
+            "maximum": 0
+          }
+        },
+        "today": {
+          "$ref": "#/$defs/text"
+        },
+        "parts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/target_part"
+          }
+        },
+        "probe": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "allOf": [
+        {
+          "oneOf": [
+            {
+              "required": [
+                "limit"
+              ]
+            },
+            {
+              "required": [
+                "times_today"
+              ]
+            }
+          ]
+        },
+        {
+          "oneOf": [
+            {
+              "required": [
+                "parts"
+              ],
+              "properties": {
+                "bound": {
+                  "const": "at-most"
+                }
+              }
+            },
+            {
+              "required": [
+                "probe"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "target_part": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "part",
+        "held_by",
+        "command"
+      ],
+      "properties": {
+        "part": {
+          "$ref": "#/$defs/text"
+        },
+        "held_by": {
+          "$ref": "#/$defs/text"
+        },
+        "command": {
+          "$ref": "#/$defs/text"
+        }
+      }
     },
     "step": {
       "type": "object",
