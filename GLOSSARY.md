@@ -54,8 +54,12 @@ The checks that say a spec's work is done, each one criterion with one acceptanc
 _Avoid_: test plan, definition of done
 
 **Failure input**:
-An input the product is likely to meet that no check tests, written in the spec with what the product must do and carried into every builder Step's task; a spec lists at most five.
+An input the product is likely to meet, written in the spec with what the product must do, cited by a check and carried into every builder Step's task; a spec lists at most five.
 _Avoid_: edge case, user story
+
+**Behaviour line**:
+One statement of the spec's Decisions, Assumptions or Likely failure inputs, or of a brief's Expected and Unchanged statements, that a check cites by its exact text or the record's `uncited` list explains.
+_Avoid_: requirement, unit
 
 **Acceptance line**:
 One machine-readable statement of how a criterion is proven, in the program's K1 shape: an id C<m>.<k>, exact or judged, the surface it runs on, the command run from the repository root and what passing means.
@@ -74,8 +78,12 @@ A Step, rendered before every other Step in the items file with role check-autho
 _Avoid_: test writer, referee Step
 
 **Feasibility check**:
-A check, made before a test is locked, that the planned test can pass inside the planned write-sets: what it loads and needs is reachable, its behaviour is absent today, and every existing test it can break is owned or named unaffected.
+A check, made before a test is locked, that the planned test can pass inside the planned write-sets: what it loads and needs is reachable, its behaviour is absent today, and every existing test it can break is owned or named unaffected; it also shows whether each measured target can be reached.
 _Avoid_: lock check, viability check
+
+**Measured target**:
+A number the built product must reach, such as a memory, size, speed or coverage figure, that a criterion states with today's value, the command that measures it, and the parts or probe that show it can be reached under the spec's other rules.
+_Avoid_: goal, budget, performance requirement
 
 **Probe implementation**:
 A minimal, uncommitted implementation the check author writes only inside the files a row's Step and the Steps before it may write, to show the row's test can pass there.

@@ -7,6 +7,10 @@ import sys
 import tempfile
 import unittest
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+from feasibility_fixture import citing
+
 TIMEOUT = 60
 ROLE = "check-author"
 SEAM = {
@@ -224,7 +228,7 @@ class RenderCase(unittest.TestCase):
             [
                 script_path("render_record.py"),
                 "--record",
-                self.write_record(record),
+                self.write_record(citing(record, template)),
                 "--spec",
                 spec_path,
                 "--items",

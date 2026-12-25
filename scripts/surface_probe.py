@@ -535,8 +535,10 @@ def main(argv):
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 2
-    for entry, _ in results:
+    unmet = tuple(entry for entry, _ in results if entry["status"] != "pass")
+    for entry in unmet:
         print("%s: %s" % (entry["status"], failure_text(entry)))
+    print("probes: %d passed, %d not passed" % (len(results) - len(unmet), len(unmet)))
     return 1 if any(blocks for _, blocks in results) else 0
 
 

@@ -41,6 +41,7 @@ Reproduce a bug in varying behaviour as its class. Generate variants of the fail
 ## Measured on a device
 
 - Measure repeatedly. State the statistic, such as the median or the 95th percentile, and the number of runs.
+- Give a criterion that states a number to reach a `target`, as Phase 4 of `${CLAUDE_PLUGIN_ROOT}/core/phases.md` says, whose commands print that statistic over that number of runs.
 - When the builder cannot run the device, mark the criterion unproven and give the owner the measurement method.
 - List a finding that depends on how input was delivered, such as a double click, a drag, an edge swipe or a long press, for the owner's hand check. Never report it as a defect.
 

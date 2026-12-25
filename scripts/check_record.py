@@ -15,7 +15,7 @@ CANNOT_RUN = 2
 RECORD_KEYS = ("seams", "criteria", "steps")
 STOPPED = "stopped"
 STATUSES = ("in-progress", "handed-off", STOPPED)
-OPTIONAL_RECORD_KEYS = ("status", "rounds", "locked", "probes", "stop", "outcomes", "unaffected", "feasibility")
+OPTIONAL_RECORD_KEYS = ("status", "rounds", "locked", "probes", "stop", "outcomes", "unaffected", "feasibility", "uncited")
 SEAM_KEYS = ("name", "interface", "catches", "misses", "builder_runs")
 CRITERION_KEYS = (
     "number",
@@ -28,11 +28,20 @@ CRITERION_KEYS = (
     "case_table",
     "domains",
     "acceptance",
+    "target",
+    "cites",
 )
 CRITERION_REQUIRED = ("number", "title", "text", "seam", "tests")
 CASE_TABLES = ("security", "refusal")
 DOMAIN_KEYS = ("name", "over", "classes")
 TEST_KEYS = ("file", "name", "given", "expect", "step")
+TARGET = "target"
+TARGET_KEYS = ("unit", "bound", "limit", "times_today", "today", "parts", "probe")
+TARGET_REQUIRED = ("unit", "bound", "today")
+TARGET_CHOICES = (("limit", "times_today"), ("parts", "probe"))
+AT_MOST = "at-most"
+BOUNDS = (AT_MOST, "at-least")
+PART_KEYS = ("part", "held_by", "command")
 LOADS = "loads"
 NEEDS = "needs"
 ABSENT = "absent"
@@ -42,6 +51,10 @@ ABSENT_KEYS = ("command", "shows")
 COVERS = "covers"
 CHECK = "check"
 DRAFT = "draft"
+CITES = "cites"
+UNCITED = "uncited"
+UNCITED_KEYS = ("text", "kind")
+UNCITED_KINDS = ("current", "unchanged", "rationale", "rejected", "structure", "label")
 VARIES = ("input", "output", "measured")
 POPULATION_KEYS = ("cases", "runs", "pass_rate")
 STEP_KEYS = (
@@ -80,6 +93,7 @@ DIGEST_PARTS = ("seams", "criteria", "locked", "unaffected")
 DIGEST_STEP_KEYS = ("name", "files", "after", "msp", "amendment")
 NO_FEASIBILITY = "record has a locked list but no feasibility results; run lock_feasibility.py"
 NO_TEXT_FEASIBILITY = "record holds a text criterion but no feasibility results; run lock_feasibility.py"
+NO_TARGET_FEASIBILITY = "record holds a measured target but no feasibility results; run lock_feasibility.py"
 STALE_FEASIBILITY = "the record changed since lock_feasibility.py ran; run it again"
 FEWEST_CHECKS = 5
 MOST_CHECKS = 20
@@ -134,6 +148,14 @@ def is_count(value, least):
 
 def is_rate(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 < value <= 1
+
+
+def is_finite(value):
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and -sys.float_info.max <= value <= sys.float_info.max
+    )
 
 
 def duplicated(values):
@@ -699,6 +721,83 @@ def check_proof(who, criterion, builders, complete):
     return tested + unlined
 
 
+def check_target_choices(who, target):
+    return tuple(
+        error("%s has %s of %s; it holds exactly one" % (who, "both" if held else "neither", " and ".join(keys)))
+        for keys in TARGET_CHOICES
+        for held in (all(key in target for key in keys),)
+        if held or not any(key in target for key in keys)
+    )
+
+
+def check_target_numbers(who, target):
+    limit = (
+        (error("%s has limit that is not a finite number" % who),)
+        if "limit" in target and not is_finite(target["limit"])
+        else ()
+    )
+    share = target.get("times_today")
+    times = (
+        (error("%s has times_today that is not a finite number above 0" % who),)
+        if "times_today" in target and not (is_finite(share) and share > 0)
+        else ()
+    )
+    return limit + times
+
+
+def check_target_bound(who, target):
+    if "bound" in target and target["bound"] not in BOUNDS:
+        return (error("%s has bound that is not %s" % (who, " or ".join(repr(bound) for bound in BOUNDS))),)
+    if "parts" in target and target.get("bound", AT_MOST) != AT_MOST:
+        return (error("%s has parts, which add up to a smallest size and show only an at-most bound" % who),)
+    return ()
+
+
+def is_target_part(entry):
+    return is_entry(entry, PART_KEYS) and all(check_items.is_text(entry[key]) for key in PART_KEYS)
+
+
+def check_target_parts(who, target):
+    if "parts" not in target:
+        return ()
+    parts = target["parts"]
+    if isinstance(parts, list) and parts and all(is_target_part(entry) for entry in parts):
+        return ()
+    return (
+        error(
+            "%s has parts that is not a non-empty list of objects with exactly non-empty string %s"
+            % (who, ", ".join(PART_KEYS))
+        ),
+    )
+
+
+def check_target(who, criterion):
+    if TARGET not in criterion:
+        return ()
+    target = criterion[TARGET]
+    tag = "%s target" % who
+    if not isinstance(target, dict):
+        return (error("%s is not an object" % tag),)
+    return (
+        unknown_keys(tag, target, TARGET_KEYS)
+        + missing_keys(tag, target, TARGET_REQUIRED)
+        + text_fields(tag, target, ("unit", "today", "probe"))
+        + check_target_choices(tag, target)
+        + check_target_bound(tag, target)
+        + check_target_numbers(tag, target)
+        + check_target_parts(tag, target)
+    )
+
+
+def check_cites(who, criterion):
+    if CITES not in criterion:
+        return ()
+    cites = criterion[CITES]
+    if check_items.is_text_list(cites) and cites and all(cites) and not duplicated(cites):
+        return ()
+    return (error("%s has cites that is not a non-empty list of distinct non-empty strings" % who),)
+
+
 def check_criterion(index, criterion, known, builders, by_name, locked, complete):
     who = criterion_label(index, criterion)
     if not isinstance(criterion, dict):
@@ -719,6 +818,8 @@ def check_criterion(index, criterion, known, builders, by_name, locked, complete
         + check_implemented(who, criterion, complete)
         + check_proof(who, criterion, builders, complete)
         + check_coverage(who, criterion, complete)
+        + check_target(who, criterion)
+        + check_cites(who, criterion)
     )
 
 
@@ -1136,11 +1237,20 @@ def failed_results(results):
     return [entry for entry in results if not isinstance(entry, dict) or entry.get("status") != "pass"]
 
 
+def without_cites(criteria):
+    if not isinstance(criteria, list):
+        return criteria
+    return [
+        {key: value for key, value in criterion.items() if key != CITES} if isinstance(criterion, dict) else criterion
+        for criterion in criteria
+    ]
+
+
 def feasibility_digest(record, results=()):
     judged = {key: record.get(key, []) for key in DIGEST_PARTS}
     listed = record.get("steps", [])
     steps = [digest_step(step) for step in listed] if isinstance(listed, list) else listed
-    sealed = {**judged, "steps": steps, "failed": failed_results(results)}
+    sealed = {**judged, "criteria": without_cites(judged["criteria"]), "steps": steps, "failed": failed_results(results)}
     canonical = json.dumps(sealed, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
@@ -1178,12 +1288,31 @@ def holds_text_criterion(record):
     return any(record_seams.is_text_criterion(criterion) for criterion in part(record, "criteria"))
 
 
+def target_criteria(record):
+    return tuple(
+        (criterion_label(index, criterion), criterion)
+        for index, criterion in enumerate(part(record, "criteria"))
+        if isinstance(criterion, dict) and TARGET in criterion
+    )
+
+
+def check_targets_judged(record, results):
+    judged = frozenset(entry["subject"] for entry in results if entry["check"] == TARGET)
+    return tuple(
+        error("%s has a target the feasibility results do not judge; run lock_feasibility.py" % who)
+        for who, criterion in target_criteria(record)
+        if check_items.is_text(criterion.get("number")) and criterion["number"] not in judged
+    )
+
+
 def check_feasibility(record, complete):
     has_locked = isinstance(record.get("locked"), list)
-    if not complete or not (has_locked or holds_text_criterion(record)):
+    has_text = holds_text_criterion(record)
+    if not complete or not (has_locked or has_text or target_criteria(record)):
         return ()
     if "feasibility" not in record:
-        return (error(NO_FEASIBILITY if has_locked else NO_TEXT_FEASIBILITY),)
+        absent = NO_FEASIBILITY if has_locked else NO_TEXT_FEASIBILITY if has_text else NO_TARGET_FEASIBILITY
+        return (error(absent),)
     feasibility = record["feasibility"]
     if not is_feasibility(feasibility):
         return ()
@@ -1194,7 +1323,7 @@ def check_feasibility(record, complete):
         for entry in feasibility["results"]
         if entry["status"] != "pass"
     )
-    return stale + failed
+    return stale + failed + check_targets_judged(record, feasibility["results"])
 
 
 def check_stopped(record, complete):
@@ -1242,6 +1371,30 @@ def check_outcomes(record, complete):
     )
 
 
+def is_uncited(entry):
+    return (
+        is_entry(entry, UNCITED_KEYS)
+        and all(check_items.is_text(entry[key]) for key in UNCITED_KEYS)
+        and entry["kind"] in UNCITED_KINDS
+    )
+
+
+def check_uncited(record):
+    if UNCITED not in record:
+        return ()
+    entries = record[UNCITED]
+    if not isinstance(entries, list):
+        return (error("record key 'uncited' is not a list"),)
+    return tuple(
+        error(
+            "uncited entry %d is not an object with exactly a non-empty string text and a kind that is %s"
+            % (index + 1, " or ".join(repr(kind) for kind in UNCITED_KINDS))
+        )
+        for index, entry in enumerate(entries)
+        if not is_uncited(entry)
+    )
+
+
 def check(text, complete=False):
     try:
         record = json.loads(text)
@@ -1266,6 +1419,7 @@ def check(text, complete=False):
         + check_probes(record)
         + check_surface_probes(record, seams, complete)
         + check_unaffected(record)
+        + check_uncited(record)
         + check_feasibility_shape(record)
         + check_feasibility(record, complete)
         + check_stop(record)

@@ -1,0 +1,15 @@
+# Every behaviour line of the spec is cited by a check
+
+Status: accepted
+
+No plan is written while the spec holds a behaviour line that no check cites. `spec_census.py` splits the Decisions, the Assumptions and the Likely failure inputs, and in a brief the Problem section, into single statements, at the end of each sentence and at each semicolon. Each statement is either in the `cites` list of a criterion, by its exact text, or in the record's `uncited` list with a kind from a closed list: current, unchanged, rationale, rejected, structure or label. The render script refuses the plan and names every other statement with its line number, and names each recorded text the spec no longer holds.
+
+In a recorded run six faults passed a plan of 19 checks and the builders' own tests, two of them against explicit lines of the spec. Nothing compared what the spec stated with what the checks measured. Run on that spec, whose record predates citations, the census counts 91 lines and reports them all. When we cited a line only where a check's given and expected result measure it, 12 lines were not new behaviour and 16 had no check, among them all five likely failure inputs.
+
+The script never judges a line by its wording. The record says what each line is and the script checks that nothing was left out, so an unknown section, an unknown heading, a table row or a code block is counted rather than passed over, and a code block that never closes is reported. Only the template's own marks are left out: its sections that hold no behaviour, a statement starting `Current:`, a quoted line of the request, `- None` and an assumption's intent tag. The census reads the spec and the record alone, so it holds for a project of any language.
+
+Considered options: recognising behaviour by words such as SHALL, rejected because most decisions are plain sentences and the misses would be silent; a free-text reason for an uncited line, rejected because a closed list of kinds has no place for "not tested"; citing by line number, rejected because an edit above a line would move it; and checking a sample, rejected because the lines that broke would be the ones missed.
+
+Consequences: a census proves that a check claims a line, not that its test measures it. Of the two explicit lines that broke, the run notes name one, that a press under 0.18 second makes nothing; we read the other as the line that settled snow stops being redrawn. Each had a check a planner could cite in good faith, whose test did not look at the case that failed; the census would not have stopped those two. The instructions therefore say to cite a line only from a test that would fail if the product broke it, and the reviewers of the build remain the guard against a claim that is too wide. The planner writes more into the record, and a spec amended from an earlier release has its lines cited at the amendment. The feasibility digest leaves `cites` out, so citing does not make the feasibility results stale.
+
+This replaces the part of ADR-0012 that defined a likely failure input as one no check tests: each is now cited by a check, or listed as unchanged when the product already does it.

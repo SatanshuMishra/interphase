@@ -286,6 +286,17 @@ class NothingWrittenTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertEqual(store_files(sandbox), [])
 
+    def test_a_checker_dispatch_is_recorded_as_the_catalogue_names_it(self):
+        sandbox = make_sandbox(self)
+        run = open_run(sandbox)
+        reply = {"status": "completed", "agentId": "c1", "content": []}
+        self.assertEqual(run_hook(sandbox, agent(sandbox, "interphase:checker", reply)).returncode, 0)
+        newest = read_lines(run)[-1]
+        self.assertEqual((newest["event"], newest.get("agent")), ("agent.dispatched", "interphase:checker"))
+        with open(CATALOGUE, encoding="utf-8") as handle:
+            named = json.load(handle)["events"]["agent.dispatched"]["fields"]["agent"]["values"]
+        self.assertIn(newest["agent"], named)
+
     def test_other_agents_write_nothing(self):
         sandbox = make_sandbox(self)
         open_run(sandbox)

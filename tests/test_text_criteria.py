@@ -10,7 +10,7 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-from feasibility_fixture import feasible
+from feasibility_fixture import citing, feasible
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 TEXT_SEAM = "authored-text"
@@ -184,7 +184,7 @@ class TextOnlyStepRenderTest(unittest.TestCase):
     def test_text_only_step_renders_and_passes_the_items_check(self):
         render_record = load_script("render_record")
         check_items = load_script("check_items")
-        record = sealed(copy.deepcopy(text_only_record()))
+        record = sealed(citing(copy.deepcopy(text_only_record()), SPEC_TEXT))
         errors, spec_text, items = render_record.render(json.dumps(record), SPEC_TEXT, "docs/specs/demo.md")
         self.assertEqual(errors, ())
         self.assertEqual([item["name"] for item in items], ["write-readme"])

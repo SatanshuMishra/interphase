@@ -9,7 +9,7 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-from feasibility_fixture import feasible
+from feasibility_fixture import citing, feasible
 
 TIMEOUT = 60
 SEAM = {
@@ -186,7 +186,7 @@ def render(base, record):
         [
             script_path("render_record.py"),
             "--record",
-            write_record(base, record),
+            write_record(base, citing(record, template)),
             "--spec",
             spec_path,
             "--items",

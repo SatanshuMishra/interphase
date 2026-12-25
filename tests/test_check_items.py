@@ -39,6 +39,7 @@ AMENDED_RECORD = {
             "title": "The total adds up",
             "text": "Given a total, when the app returns it, then it is unchanged.",
             "seam": "unit-tests",
+            "cites": ["The app returns the total it is given."],
             "acceptance": [
                 {
                     "id": "C1.1",

@@ -134,6 +134,10 @@ def results(stored):
     return feasibility.get("results", []) if isinstance(feasibility, dict) else []
 
 
+def passed_details(stored, subject):
+    return [found["detail"] for found in results(stored) if found["status"] == "pass" and found["subject"] == subject]
+
+
 class FeasibilityCase(unittest.TestCase):
     def setUp(self):
         holder = tempfile.TemporaryDirectory()
@@ -502,7 +506,8 @@ class AmendmentTest(FeasibilityCase):
         self.amend(path, [amendment_step()])
         code, output = self.feasibility(path)
         self.assertEqual(code, 0, output)
-        self.assertTrue(lines_with(output, "pass", ROW_NAME, BUILT_BEFORE + " 1"), output)
+        details = passed_details(self.stored(path), "%s::%s" % (ROW_FILE, ROW_NAME))
+        self.assertTrue([detail for detail in details if detail.startswith(BUILT_BEFORE + " 1")], details)
         complete, complete_output = self.complete_check(path)
         self.assertEqual(complete, 0, complete_output)
 
@@ -536,7 +541,8 @@ class AmendmentTest(FeasibilityCase):
         code, output = self.feasibility(path)
         self.assertEqual(code, 1, output)
         self.assertTrue(failure_lines(output, ROW_NAME, "no absent"), output)
-        self.assertFalse(lines_with(output, "pass", ROW_NAME, BUILT_BEFORE), output)
+        details = passed_details(self.stored(path), "%s::%s" % (ROW_FILE, ROW_NAME))
+        self.assertFalse([detail for detail in details if detail.startswith(BUILT_BEFORE)], details)
 
     def test_a_row_no_build_delivered_is_still_judged_at_an_amendment(self):
         entry = record(existing_row(total_absent("total 3", "echo total 4")), [step(STEP, [TOTAL]), amendment_step()])

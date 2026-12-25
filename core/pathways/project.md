@@ -8,7 +8,7 @@ Research before you ask.
 
 - Research the product's domain, who its users are and what is at stake for them.
 - For a re-platform, read the existing code, build, CI, release and written rules before proposing any change.
-- For candidate stacks, libraries and services, get current documentation through the `interphase:scout` agent.
+- Do this reading through the `interphase:scout` agent, as Phase 3 says, and get current documentation for candidate stacks, libraries and services the same way.
 - Follow `${CLAUDE_PLUGIN_ROOT}/core/practices.md`.
 
 ## Questions

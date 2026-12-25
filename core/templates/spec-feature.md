@@ -16,7 +16,7 @@ Date: {{date}}.
 
 ## 3. Likely failure inputs
 
-{{up to five inputs a user is likely to hit that no check tests, each as: - F<n> <input>: <what the product must do>, or - None}}
+{{up to five inputs a user is likely to hit, each cited by a check, or listed as uncited when the product already does it, each as: - F<n> <input>: <what the product must do>, or - None}}
 
 ## 4. Decisions
 

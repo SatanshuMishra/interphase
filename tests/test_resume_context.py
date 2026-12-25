@@ -8,10 +8,26 @@ import sys
 import tempfile
 import unittest
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+from feasibility_fixture import feasible
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PHASES = str(ROOT / "core" / "phases.md")
 HEADING = "interphase run in progress: "
 DECISIONS_TEXT = "# Decisions\n\n- Totals are kept in cents.\n- The report runs nightly.\n"
+READ_NOTHING_ELSE = (
+    "Read no other file of this plugin whole again, except one the reading table in the Rules names for a phase you "
+    "have not reached yet, and never open its scripts or schemas. Open a section of another instruction file only "
+    "when the phase you are in points at it."
+)
+APPROVAL = "- Read-back approved.\n"
+INFERRED = "# Decisions\n\n## Intent\n\n- I1 Goal: Totals add up. (inferred)\n"
+SMALL_PHASES = (
+    "# Shared phases\n\nLead.\n\n## Rules\n\n1. One.\n\n"
+    + "".join("## Phase %d: Part %d\n\n- Do part %d.\n\n" % (number, number, number) for number in range(1, 11))
+    + "## Amend a spec\n\n- Keep the slug.\n"
+)
 SECRETS = ("SECRET-SEAM", "SECRET-CATCH", "SECRET-TEXT", "SECRET-TEST", "SECRET-TASK", "SECRET-CASE")
 
 
@@ -76,6 +92,85 @@ def full_record():
     )
 
 
+def heading_lines(text):
+    return tuple((number, line[3:]) for number, line in enumerate(text.splitlines(), 1) if line.startswith("## "))
+
+
+def reading_line(when, text, title):
+    headings = heading_lines(text)
+    start = next(number for number, found in headings if found == title)
+    end = min((number for number, _ in headings if number > start), default=len(text.splitlines()) + 1) - 1
+    return "- %s, %s: offset %d, limit %d" % (when, title, start, end - start + 1)
+
+
+def reading_lines(text, current):
+    titles = tuple(title for _, title in heading_lines(text))
+    position = titles.index(current)
+    now = tuple(reading_line("now", text, title) for title in (titles[0], current))
+    return now + tuple(reading_line("when you reach it", text, title) for title in titles[position + 1:])
+
+
+def written_lines(text):
+    titles = tuple(title for _, title in heading_lines(text))
+    spec = next(title for title in titles if title.startswith("Phase 8:"))
+    design = next(position for position, title in enumerate(titles) if title.startswith("Phase 6:"))
+    now = tuple(reading_line("now", text, title) for title in (titles[0], spec))
+    return now + tuple(reading_line("when you reach it", text, title) for title in titles[design:] if title != spec)
+
+
+def finished_record(**fields):
+    base = record(
+        seams=[
+            {
+                "name": "unit-tests",
+                "interface": "the total function",
+                "catches": "a wrong total",
+                "misses": "how the total is drawn",
+                "builder_runs": True,
+            }
+        ],
+        criteria=[
+            {
+                "number": "5.1",
+                "title": "Totals add up",
+                "text": "WHEN the app adds a list, THE SYSTEM SHALL return its total.",
+                "seam": "unit-tests",
+                "acceptance": [
+                    {
+                        "id": "C1.1",
+                        "kind": "exact",
+                        "surface": {"family": "library", "target": "total"},
+                        "command": "python3 -m unittest tests.test_total",
+                        "pass": "the test passes",
+                    }
+                ],
+                "tests": [
+                    {
+                        "file": "tests/test_total.py",
+                        "name": "test_total",
+                        "given": "1 and 2",
+                        "expect": "3 is returned",
+                        "step": "build-total",
+                        "check": "C1.1",
+                        "loads": ["src/total.py"],
+                        "needs": ["src/total.py"],
+                    }
+                ],
+            }
+        ],
+        steps=[{"name": "build-total", "files": ["src/total.py"], "criteria": ["5.1"]}],
+        locked=["tests/test_total.py"],
+        rounds=[{"kind": "intent", "questions": 3, "changed": 0}],
+        outcomes={"store": "/var/empty/trajectories.jsonl", "entries": 0, "repeated": []},
+        probes=[{"check": "C1.1", "probe": "command", "target": "python3", "status": "pass", "detail": "/usr/bin/python3"}],
+    )
+    return feasible({**base, **fields})
+
+
+def without(entry, *keys):
+    return {key: value for key, value in entry.items() if key not in keys}
+
+
 class ResumeContextTest(unittest.TestCase):
     def load(self):
         spec = importlib.util.spec_from_file_location("resume_context", str(ROOT / "scripts" / "resume_context.py"))
@@ -108,10 +203,23 @@ class ResumeContextTest(unittest.TestCase):
             + str(folder / (slug + ".record.json"))
             + " and "
             + str(folder / (slug + ".decisions.md"))
-            + " and "
+            + " before acting, and only these parts of "
             + PHASES
-            + " before acting."
+            + ", each with one Read call at its offset and limit:"
         )
+
+    def parts_named(self, entry, decisions, phases_text=None):
+        module = self.load()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp).resolve()
+            folder = self.specs(root)
+            phases = pathlib.Path(PHASES) if phases_text is None else self.write(root, "phases.md", phases_text)
+            self.write(folder, "app.record.json", entry)
+            if decisions is not None:
+                self.write(folder, "app.decisions.md", decisions)
+            (found,) = module.blocks(folder, str(phases))
+            named = tuple(line for line in found.splitlines() if ": offset " in line)
+            return named, found, phases.read_text(encoding="utf-8")
 
     def block_for(self, output, slug):
         start = output.index(HEADING + slug + "\n")
@@ -187,6 +295,8 @@ class ResumeContextTest(unittest.TestCase):
         expected = "".join((
             HEADING + "app\n",
             self.ignore_line(folder, "app") + "\n",
+            "\n".join(reading_lines(pathlib.Path(PHASES).read_text(encoding="utf-8"), "Phase 4: Interview")) + "\n",
+            READ_NOTHING_ELSE + "\n",
             "\n",
             "Decisions (" + str(folder / "app.decisions.md") + "):\n",
             DECISIONS_TEXT,
@@ -311,6 +421,66 @@ class ResumeContextTest(unittest.TestCase):
         self.assertEqual([line for line in lines if line in ("Criteria:", "Steps:")], [])
         self.assertFalse(any(line.startswith("Record digest") for line in lines), lines)
         self.assertFalse(any(line.startswith("- 5.") for line in lines), lines)
+
+    def test_the_block_names_the_parts_the_current_phase_needs(self):
+        finished = finished_record()
+        failed = {**finished["feasibility"]["results"][0], "status": "fail"}
+        unmet = {**finished, "feasibility": {**finished["feasibility"], "results": [failed]}}
+        amended = {**finished, "steps": [{**finished["steps"][0], "amendment": 1}]}
+        changed = {**finished, "steps": [{**finished["steps"][0], "files": ["src/total.py", "src/new.py"]}]}
+        cases = (
+            ("nothing recorded yet", record(), DECISIONS_TEXT, "Phase 2: Classify"),
+            ("grounded", record(outcomes=finished["outcomes"]), DECISIONS_TEXT, "Phase 3: Ground"),
+            ("one round", record(rounds=finished["rounds"]), DECISIONS_TEXT, "Phase 4: Interview"),
+            ("no probes yet", without(finished, "probes", "feasibility"), DECISIONS_TEXT, "Phase 4: Interview"),
+            ("probed", without(finished, "feasibility"), DECISIONS_TEXT, "Phase 6: Design the Steps"),
+            ("a failed check", unmet, DECISIONS_TEXT, "Phase 6: Design the Steps"),
+            ("changed since the check", changed, DECISIONS_TEXT, "Phase 6: Design the Steps"),
+            ("ready to read back", finished, DECISIONS_TEXT, "Phase 7: Read back"),
+            ("only spoken of", finished, "- Nothing ships until the read-back is approved.\n", "Phase 7: Read back"),
+            ("approved with a failed check", unmet, DECISIONS_TEXT + APPROVAL, "Phase 6: Design the Steps"),
+            ("approved and changed since the check", changed, DECISIONS_TEXT + APPROVAL, "Phase 6: Design the Steps"),
+            ("unattended and unchecked", without(finished, "feasibility"), INFERRED, "Phase 6: Design the Steps"),
+        )
+        for label, entry, decisions, current in cases:
+            with self.subTest(label):
+                named, found, phases = self.parts_named(entry, decisions)
+                self.assertEqual(named, reading_lines(phases, current))
+                self.assertIn(READ_NOTHING_ELSE, found.splitlines())
+        for label, decisions in (
+            ("approved", DECISIONS_TEXT + APPROVAL),
+            ("approved in the owner's words", "- Read-back approved by the owner on 2026-12-24.\n"),
+            ("unattended and complete", INFERRED),
+        ):
+            with self.subTest(label):
+                named, _, phases = self.parts_named(finished, decisions)
+                self.assertEqual(named, written_lines(phases))
+        with self.subTest("an amendment"):
+            named, _, phases = self.parts_named(amended, DECISIONS_TEXT + APPROVAL)
+            titles = tuple(title for _, title in heading_lines(phases))
+            self.assertEqual(
+                named,
+                tuple(reading_line("now", phases, title) for title in (titles[0], "Amend a spec"))
+                + tuple(
+                    reading_line("when you reach it", phases, title)
+                    for title in titles[titles.index("Phase 6: Design the Steps"):-1]
+                ),
+            )
+
+    def test_an_unreadable_record_names_the_first_phase(self):
+        named, _, phases = self.parts_named("{not json", None)
+        self.assertEqual(named, reading_lines(phases, "Phase 1: Intake"))
+
+    def test_the_line_ranges_come_from_the_file_as_it_is(self):
+        named, _, phases = self.parts_named(finished_record(), APPROVAL, SMALL_PHASES)
+        self.assertEqual(named, written_lines(phases))
+        self.assertEqual(named[0], "- now, Rules: offset 5, limit 4")
+
+    def test_a_phases_file_without_its_headings_is_named_whole(self):
+        named, found, _ = self.parts_named(finished_record(), APPROVAL, "# Shared phases\n\nLead.\n")
+        self.assertEqual(named, ())
+        self.assertIn("phases.md before acting.", found.splitlines()[1])
+
 
 if __name__ == "__main__":
     unittest.main()

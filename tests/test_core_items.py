@@ -7,6 +7,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 HEADINGS = (
     "## Output files",
     "## Interview record",
+    "## Citing the spec's behaviour lines",
     "## Items format",
     "## Designing Steps",
     "## Writing a task",
@@ -107,6 +108,20 @@ class CoreItemsTest(unittest.TestCase):
             self.assertIn(needle, record, needle)
         self.assertNotIn("after every question round", record)
 
+    def test_items_guide_documents_the_census(self):
+        text = read_guide()
+        rows = [line for line in section(text, "## Interview record").splitlines() if line.startswith("| `")]
+        self.assertTrue(any(line.startswith("| `criteria` |") and "`cites`" in line for line in rows))
+        uncited = next((line for line in rows if line.startswith("| `uncited` |")), "")
+        for kind in ("current", "unchanged", "rationale", "rejected", "structure", "label"):
+            self.assertIn("`" + kind + "`", uncited, kind)
+        citing = section(text, "## Citing the spec's behaviour lines")
+        for phrase in (
+            "Cite a line from a check only when its test's `given` and `expect` would fail if the product broke that line.",
+            "Never use `uncited` to silence a behaviour that lacks a check.",
+        ):
+            self.assertIn(phrase, citing)
+
     def test_record_lists_rounds(self):
         record = section(read_guide(), "## Interview record")
         rows = [line for line in record.splitlines() if line.startswith("| `rounds` |")]
@@ -151,9 +166,9 @@ class CoreItemsTest(unittest.TestCase):
         rows = section(read_guide(), "## Interview record").splitlines()
         cells = {
             "seams": "`name` (lowercase kebab-case, unique), `interface` (the public interface tests observe behaviour at), `catches` (what tests there catch), `misses` (what they miss), `builder_runs` (`true` when whoever builds a Step can run tests there)",
-            "criteria": "`number` (such as `5.3`, starting with the number of the spec's Test seams section), `title`, `text`, `seam` (the name of the agreed seam its tests sit at), `acceptance` (a list of its one acceptance line, as `${CLAUDE_PLUGIN_ROOT}/contracts/k1-acceptance.schema.json` states it) for every criterion at a seam the builder runs, `tests` (a list of its one row, with `file`, `name`, `given`, `expect`, `step`, when the criterion has an acceptance line `check` (the id of the acceptance line it implements), `loads` (every repository file the test imports or reads), `needs` (the files whose code must change for it to pass, each written by the row's Step or a Step it comes after) and, when every load exists at HEAD, `absent` (a `command` run with no input and the text it `shows` today), on a bug's reproduction row `draft` (the draft test in full), and, when the criterion has a case table, `covers` (every class of its domains)), `unproven` (the reason) only when no test the builder runs can prove it, `varies` (`input`, `output` or `measured`) only when the behaviour differs from run to run, and, only for security-sensitive or refusal behaviour, `case_table` (`security` or `refusal`) with `domains` (each with `name`, `over` and `classes`) for the inputs it reads; the test of a varying criterion also carries `cases`, `runs` (at least 2) and `pass_rate`",
+            "criteria": "`number` (such as `5.3`, starting with the number of the spec's Test seams section), `title`, `text`, `seam` (the name of the agreed seam its tests sit at), `acceptance` (a list of its one acceptance line, as the section \"Acceptance line\" below states it) for every criterion at a seam the builder runs, `tests` (a list of its one row, with `file`, `name`, `given`, `expect`, `step`, when the criterion has an acceptance line `check` (the id of the acceptance line it implements), `loads` (every repository file the test imports or reads), `needs` (the files whose code must change for it to pass, each written by the row's Step or a Step it comes after) and, when every load exists at HEAD, `absent` (a `command` run with no input and the text it `shows` today), on a bug's reproduction row `draft` (the draft test in full), and, when the criterion has a case table, `covers` (every class of its domains)), `unproven` (the reason) only when no test the builder runs can prove it, `varies` (`input`, `output` or `measured`) only when the behaviour differs from run to run, and, only for security-sensitive or refusal behaviour, `case_table` (`security` or `refusal`) with `domains` (each with `name`, `over` and `classes`) for the inputs it reads, and, only when the criterion states a measured target, `target` (`unit`, `bound` (`at-most` or `at-least`), one of `limit` and `times_today` (a share of today's value), `today` (the command that measures today's value) and one of `parts` (each with `part`, `held_by` and `command`) and `probe` (a command)); the test of a varying criterion also carries `cases`, `runs` (at least 2) and `pass_rate`; from phase 8, `cites` (the exact text of each behaviour line of the spec its test measures)",
             "steps": "`name` (never `check-author` and never starting `check-author-`, which the render script reserves), `files`, `criteria` (the numbers its tests prove), `task` once written, `amendment` (the number of the amendment that added it) only when an amendment added it, and any optional field of the items format except `source`, `acceptance`, `spec_ref` and `role`",
-            "locked": "the repository-relative path of every test file a row of a criterion with acceptance lines names, as `${CLAUDE_PLUGIN_ROOT}/contracts/k2-locked.schema.json` states it; no Step lists a locked path in its `files`",
+            "locked": "the repository-relative path of every test file a row of a criterion with acceptance lines names, each once; no Step lists a locked path in its `files`",
         }
         for key, cell in cells.items():
             with self.subTest(key=key):

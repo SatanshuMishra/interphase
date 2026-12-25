@@ -15,7 +15,9 @@ Each request follows one of four pathways:
 - **Prototype**: a mockup or design export to ship as a working product. interphase explores the mockup and finds what it fakes or leaves out.
 - **Project**: a new repository, or a new stack, build, CI or release for an existing one. interphase settles the stage, platforms, stack, test strategy, CI, release, licence and logging, and the first Step is a walking skeleton that runs end to end.
 
-Every spec has the same six sections: the problem, your intent, Likely failure inputs (at most five inputs that no check tests, each with what the product must do; for a bug, the reproduction and cause, which end with them; for a brief, the evidence), the decisions, the agreed test seams with the done list at each, and what is out of scope. The done list is the checks that say the work is done, each one acceptance line and one named test; a check about the repository's own text has a lint command in place of a test, and a check that nothing the builder runs can prove is marked unproven. A full spec holds 5 to 20 checks for each part, a part being the Steps that ship together as one change. interphase shows you a warning at the read-back about a larger part or a shorter list, and refuses neither.
+Every spec has the same six sections: the problem, your intent, Likely failure inputs (at most five inputs, each with what the product must do and cited by a check; for a bug, the reproduction and cause, which end with them; for a brief, the evidence), the decisions, the agreed test seams with the done list at each, and what is out of scope. The done list is the checks that say the work is done, each one acceptance line and one named test; a check about the repository's own text has a lint command in place of a test, and a check that nothing the builder runs can prove is marked unproven. A full spec holds 5 to 20 checks for each part, a part being the Steps that ship together as one change. interphase shows you a warning at the read-back about a larger part or a shorter list, and refuses neither.
+
+Every behaviour the spec states is cited by a check. A census splits the decisions, the assumptions and the likely failure inputs, and a brief's Expected and Unchanged statements, into single statements, and no plan is written while one of them is neither cited by a check nor recorded as something other than a new behaviour, such as a reason or a rejected alternative.
 
 A test seam is the public interface a test observes behaviour at; interphase agrees the seams with you: the part that owns each behaviour, with the product's front door kept for what the way in itself owns and for the crossings that prove the path from a way in to the part. A check for behaviour that is security-sensitive or exists to refuse something is one table-driven test whose row names every class of input.
 
@@ -63,9 +65,9 @@ Each command takes the request as its argument. For example: `/interphase:bug Th
 
 interphase asks in numbered plain-text rounds: the intent round first, then every question whose earlier answers are settled. Each question carries a recommended answer, worded so that "yes" accepts it. Answer "yes" to a whole round, or answer by number. There is no cap on the number of questions. The only multiple-choice prompt is the last one: approve the read-back or change something.
 
-If the conversation is compacted or cleared during a run, a hook puts the run's decisions and a summary of its record back into the conversation, and tells Claude to re-read the record, the decisions and the phases before going on. The hook says nothing when no run is in progress; to abandon a run, delete its files from `docs/specs/`.
+If the conversation is compacted or cleared during a run, a hook puts the run's decisions and a summary of its record back into the conversation, and tells Claude to re-read the record, the decisions and only the parts of the phases the run still needs before going on. The hook says nothing when no run is in progress; to abandon a run, delete its files from `docs/specs/`.
 
-When `HARNESS_UNATTENDED` is `1` in its environment, as in a headless session a harness starts, or the request ends with the pipeline's `Lane: standard.` line, it holds no interview. It infers the intent from your request and your project's context, marks it as inferred, and resolves each ambiguity from that intent and the usual practice for that context. It records every choice as an assumption that names the intent line it relied on. It never trims what the context calls for: whatever your project lacks today, such as a library, a stored field or a deployment setting, becomes part of the spec instead of a reason to leave the requirement out. At hand-off it lists its own decisions as top risks, first any that override an earlier decision, a decision record or one of your project's written rules or conventions, then the rest. Telling interphase to work autonomously never skips the interview: it asks its rounds and the read-back, and once you approve the read-back it works to the end without stopping.
+When `HARNESS_UNATTENDED` is `1` in its environment, as in a headless session a harness starts, or the request ends with the pipeline's `Lane: standard.` line, it holds no interview. It infers the intent from your request and your project's context, marks it as inferred, and resolves each ambiguity from that intent and the usual practice for that context. It records every choice as an assumption that names the intent line it relied on. It never trims what the context calls for: whatever your project lacks today, such as a library, a stored field or a deployment setting, becomes part of the spec instead of a reason to leave the requirement out. It stops, with the figures and the choices as its stop reason, at a measured target that cannot be met or measured here. At hand-off it lists its own decisions as top risks, first any that override an earlier decision, a decision record or one of your project's written rules or conventions, then the rest. Telling interphase to work autonomously never skips the interview: it asks its rounds and the read-back, and once you approve the read-back it works to the end without stopping.
 
 ## What it never does
 
@@ -156,13 +158,23 @@ A criterion marked `varies` (input, output or measured) must give each of its te
 
 A criterion for security-sensitive behaviour, or for behaviour that exists to refuse something, is a case table: its `case_table` is `security` or `refusal`, its `domains` list the classes of each input the code tells apart, and its one row is a table-driven test with `given`, `expect` and, under `covers`, every one of those classes. The checker reports a class the row does not cover, domains on a criterion with no `case_table`, and a `case_table` with no domains.
 
-Check that every locked test can pass inside the Steps' files:
+A criterion that states a measured target, a number the built product must reach, carries a `target`: its `unit`, its `bound` (`at-most` or `at-least`), a `limit` or a `times_today` share of today's value, `today` (the command that measures today's value), and either `parts` (every part of an at-most total, each with the rule that holds it and a command that prints its smallest size) or `probe` (a command that prints the best value that can be reached under the spec's other rules).
+
+Check that every locked test can pass inside the Steps' files and that every measured target can be reached:
 
 ```
 python3 /path/to/interphase/scripts/lock_feasibility.py --record docs/specs/<slug>.record.json --repo .
 ```
 
-It checks against the committed HEAD that every file a locked test loads exists at HEAD, is locked or is written by its Step or a Step it comes after, that every file it needs is written by its Step or a Step it comes after, that each behaviour is absent today, and that every existing test that refers to a changed file is owned by a Step or listed as unaffected, and stores the results in the record. When an amendment adds a Step, a row an earlier Step already built, whose test is in its locked file at HEAD, passes its absent check without being run again. An absent command runs with no time limit, so one that hangs is ended by whoever runs the script.
+It checks against the committed HEAD that every file a locked test loads exists at HEAD, is locked or is written by its Step or a Step it comes after, that every file it needs is written by its Step or a Step it comes after, that each behaviour is absent today, and that every existing test that refers to a changed file is owned by a Step or listed as unaffected. It measures today's value of every `target` and fails one that its parts or its probe show is out of reach, or that cannot be measured here; interphase puts that choice to you before you approve. It stores the results in the record. When an amendment adds a Step, a row an earlier Step already built, whose test is in its locked file at HEAD, passes its absent check without being run again. An absent command or a target's command runs with no time limit, so one that hangs is ended by whoever runs the script.
+
+Check that a check cites every behaviour line of the spec:
+
+```
+python3 /path/to/interphase/scripts/spec_census.py --record docs/specs/<slug>.record.json docs/specs/<slug>.md
+```
+
+It names, with its line number, each behaviour line that no criterion holds in `cites` and the record's `uncited` list does not explain, and each recorded text the spec no longer holds. It exits 0 when it finds nothing, 1 when it reports a line and 2 when it cannot read a file. It counts lines and matches text; whether a check's test measures the line it cites is the planner's to judge.
 
 Render the spec's Test seams section and the items file from a record:
 
@@ -170,7 +182,7 @@ Render the spec's Test seams section and the items file from a record:
 python3 /path/to/interphase/scripts/render_record.py --record docs/specs/<slug>.record.json --spec docs/specs/<slug>.md --items docs/specs/<slug>.items.json
 ```
 
-It refuses a record that the checker rejects with `--complete`, and a Step assumption that cites no intent line of the spec, and then writes nothing.
+It refuses a record that the checker rejects with `--complete`, a spec with a behaviour line no check cites, and a Step assumption that cites no intent line of the spec, and then writes nothing.
 
 To amend a spec, ask interphase by name to add the missed case to it or to correct a row. It adds, changes or withdraws rows, gives the work to a new Step with `amendment` set, and renders that Step alone with `--amendment <n> --items docs/specs/<slug>.amend-<n>.items.json`. Check that file with `check_items.py --amendment`.
 

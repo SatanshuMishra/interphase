@@ -3,16 +3,31 @@ import importlib.util
 import json
 import os
 import pathlib
+import re
 import sys
 
 RECORD_SUFFIX = ".record.json"
 DECISIONS_SUFFIX = ".decisions.md"
 IN_PROGRESS = "in-progress"
 HEADING = "interphase run in progress: {}"
-IGNORE_UNLESS = (
-    "Ignore this unless this conversation is continuing that interphase run. "
-    "If it is, re-read {} and {} and {} before acting."
+CONTINUING = "Ignore this unless this conversation is continuing that interphase run. If it is, re-read {} and {}"
+WHOLE_PHASES = CONTINUING + " and {} before acting."
+PARTS_OF_PHASES = CONTINUING + (
+    " before acting, and only these parts of {}, each with one Read call at its offset and limit:"
 )
+NOTHING_ELSE = (
+    "Read no other file of this plugin whole again, except one the reading table in the Rules names for a phase you "
+    "have not reached yet, and never open its scripts or schemas. "
+    "Open a section of another instruction file only when the phase you are in points at it."
+)
+PART = "- {}, {}: offset {}, limit {}"
+RULES = "Rules"
+AMEND = "Amend a spec"
+DESIGN = "Phase 6"
+WRITE = "Phase 8"
+SENT_BACK_TO_DESIGN = (AMEND, WRITE)
+APPROVED = re.compile(r"^- read[- ]back approved\b", re.IGNORECASE | re.MULTILINE)
+INFERRED_INTENT = re.compile(r"^- I\d+ .*\(inferred\)$", re.MULTILINE)
 
 
 def load_script(name):
@@ -169,15 +184,79 @@ def decisions_text(outcome):
     return value if value == "" or value.endswith("\n") else value + "\n"
 
 
+def passes_the_complete_check(record):
+    try:
+        found = load_script("check_record").check(json.dumps(record), complete=True)
+    except Exception:
+        return False
+    return not any(severity == "error" for severity, _ in found)
+
+
+def is_amended(record):
+    return any("amendment" in step for step in objects(record.get("steps")))
+
+
+def current_part(outcome, decisions):
+    kind, record = outcome
+    if kind != "record":
+        return "Phase 1"
+    if is_amended(record):
+        return AMEND
+    complete = passes_the_complete_check(record)
+    if APPROVED.search(decisions):
+        return WRITE if complete else DESIGN
+    if complete:
+        return WRITE if INFERRED_INTENT.search(decisions) else "Phase 7"
+    if "feasibility" in record or "probes" in record:
+        return DESIGN
+    if any(record.get(key) for key in ("rounds", "seams", "criteria", "steps")):
+        return "Phase 4"
+    return "Phase 3" if "outcomes" in record else "Phase 2"
+
+
+def phase_sections(text):
+    lines = text.splitlines()
+    starts = tuple(number for number, line in enumerate(lines, 1) if line.startswith("## "))
+    ends = starts[1:] + (len(lines) + 1,)
+    return tuple((lines[start - 1][3:], start, end - start) for start, end in zip(starts, ends))
+
+
+def position_of(sections, part):
+    return next(
+        (index for index, (title, _, _) in enumerate(sections) if title == part or title.startswith(part + ":")), None
+    )
+
+
+def reading_parts(sections, part):
+    rules = position_of(sections, RULES)
+    current = position_of(sections, part)
+    following = position_of(sections, DESIGN) if part in SENT_BACK_TO_DESIGN else current
+    if rules is None or current is None or following is None:
+        return ()
+    later = tuple(section for index, section in enumerate(sections) if index >= following and index != current)
+    return tuple(PART.format("now", *sections[index]) for index in (rules, current)) + tuple(
+        PART.format("when you reach it", *section) for section in later
+    )
+
+
+def reading_lines(record_path, decisions_path, phases_path, record, decisions):
+    _, phases = read_file(pathlib.Path(phases_path))
+    parts = reading_parts(phase_sections(phases), current_part(record, decisions))
+    if not parts:
+        return (WHOLE_PHASES.format(record_path, decisions_path, phases_path),)
+    return (PARTS_OF_PHASES.format(record_path, decisions_path, phases_path),) + parts + (NOTHING_ELSE,)
+
+
 def block(spec_folder, slug, record, phases_path):
     record_path = spec_folder / (slug + RECORD_SUFFIX)
     decisions_path = spec_folder / (slug + DECISIONS_SUFFIX)
+    decisions = decisions_text(read_file(decisions_path))
     return "".join((
         HEADING.format(slug) + "\n",
-        IGNORE_UNLESS.format(record_path, decisions_path, phases_path) + "\n",
+        "\n".join(reading_lines(record_path, decisions_path, phases_path, record, decisions)) + "\n",
         "\n",
         "Decisions ({}):\n".format(decisions_path),
-        decisions_text(read_file(decisions_path)),
+        decisions,
         "\n",
         "\n".join(record_lines(record_path, record)),
     ))

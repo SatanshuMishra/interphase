@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.25.0
+
+- A criterion that states a measured target, a number the built product must reach, holds a `target` in the record: its unit, whether it is a ceiling or a floor, the limit or the share of today's value, the command that measures today's value, and either the parts of the total at their smallest or a probe of the best value that can be reached. `lock_feasibility.py` runs those commands on the committed HEAD and refuses a target the spec's other rules put out of reach, one with no showing and one it cannot measure. At an amendment, a target the amendment does not claim is left alone only once a locked test of its own, or of the Step that claims it when the criterion is unproven, is at HEAD.
+- A target that cannot be met goes to the user before the read-back is approved, with the figures and three choices: change the limit, relax the rule that holds it out of reach, or drop the measured target from the check. A run that cannot ask stops with the same figures. interphase never changes a target itself.
+- Every behaviour line of the spec is cited by a check. `spec_census.py` splits the Decisions, the Assumptions and the Likely failure inputs, and a brief's Expected and Unchanged statements, into single statements; each is in a criterion's `cites` by its exact text or in the record's `uncited` list with a kind of current, unchanged, rationale, rejected, structure or label. The render script writes no plan while a statement is neither.
+- The interviewing session reads each instruction file once, in the phase a table in the shared phases names, and never opens a script or a contract schema; the items guide states every format a session writes.
+- After a summary of the conversation, the resume hook names only the rules, the current phase and the later phases by line range.
+- The probe and feasibility scripts print what did not pass and one count line, and the guard prints one line for the cache paths it removed. After the read-back is approved, the resume hook also names Phase 6, which the census and a failed target send a run back to, and names it as the current phase while the complete check fails.
+- Broad reading goes to the scout, now on Sonnet, and the probe and feasibility commands go to a new agent, the checker, on Opus. The interviewing session keeps the design, the fixes and the questions.
+- The interview record's format gains three optional keys: `target` and `cites` on a criterion and `uncited` at the top. A plugin that holds a strict copy of that format must take them before a record that uses them reaches it, so update pipeline, mitosis and lighthouse with this release. `docs/adr/0013`, `0014` and `0015` hold the reasons.
+
 ## 0.24.0
 
 - A check of the done list is one criterion with one acceptance line and one test row; a check that covers several inputs is one table-driven test. `check_record.py` reports a criterion with more as an error.
